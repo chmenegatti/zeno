@@ -298,5 +298,29 @@
     ok('versão nova encontrada', u && u.version === '99.0.0' && u.url.endsWith('/gh/v99'), JSON.stringify(u))
     ok('em dia não avisa', (await z.checkUpdate('99.0.0')) === null)
   })
+  await safe('menu de texto', async () => {
+    // campo avulso: botão direito → selecionar tudo → copiar; outro campo: colar
+    // fixo no canto: focar não rola a página (rolagem fecha o menu)
+    const mk = (v) => Object.assign(document.body.appendChild(document.createElement('input')), { value: v, style: 'position:fixed;top:0;left:0' })
+    const a = mk('texto-e2e-189'), b = mk('x')
+    const menu = async (el, act) => {
+      el.focus()
+      el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 50, clientY: 50, button: 2 }))
+      let m
+      for (let i = 0; i < 30 && !(m = document.querySelector(`[data-textmenu] [data-act="${act}"]`)); i++) await w(50)
+      if (!m) throw new Error('item ' + act + ' sumiu')
+      if (m.disabled) throw new Error('item ' + act + ' desabilitado')
+      m.click()
+      await w(200)
+    }
+    await menu(a, 'all')
+    ok('selecionar tudo', a.selectionStart === 0 && a.selectionEnd === a.value.length)
+    await menu(a, 'copy')
+    ok('copiar', (await z.readText()) === 'texto-e2e-189')
+    b.select()
+    await menu(b, 'paste')
+    ok('colar', b.value === 'texto-e2e-189', b.value)
+    a.remove(), b.remove()
+  })
   console.log('RESULTADO ' + pass + ' ok, ' + fail + ' falhas')
 })()

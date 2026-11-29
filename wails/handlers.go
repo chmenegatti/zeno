@@ -619,6 +619,10 @@ func (a *App) register() {
 		t, _ := Get[string](args, 0)
 		return nil, runtime.ClipboardSetText(a.ctx, t)
 	})
+	// o WebKit não deixa a página ler a área de transferência (menu de texto, #189)
+	a.handle("readText", func(Args) (any, error) {
+		return runtime.ClipboardGetText(a.ctx)
+	})
 	a.handle("windowAction", func(args Args) (any, error) {
 		switch act, _ := Get[string](args, 0); act {
 		case "quit":

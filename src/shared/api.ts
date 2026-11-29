@@ -85,6 +85,8 @@ export interface ZenoApi {
   /** request pronto pra gerar código: variáveis/tags/segredos resolvidos ou {{ variáveis }} como referência */
   codeInput(wsId: string, req: RequestDoc, envId: string | null, resolveVars: boolean): Promise<SendInput>
   copyText(text: string): Promise<void>
+  /** texto da área de transferência (colar pelo menu de texto) */
+  readText(): Promise<string>
   /** valor que a tag {% %} daria agora (send=true envia o request de origem antes) */
   /** OAuth 2.0 (#9): token da auth efetiva do request (própria ou herdada) */
   oauthStatus(wsId: string, req: RequestDoc, envId: string | null): Promise<OAuthTokenStatus | null>
