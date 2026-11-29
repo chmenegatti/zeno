@@ -2,6 +2,14 @@
 
 Mudanças relevantes do Zeno, por versão. Gerado a partir dos commits ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) com `npm run release`.
 
+## [1.6.0](https://github.com/chmenegatti/zeno/compare/v1.5.2...v1.6.0) (2026-11-29)
+
+### Novidades
+
+* **SOAP e WSDL**: importe um WSDL 1.1 (arquivo ou URL) e ganhe uma pasta por porta SOAP e um request por operação, com endpoint, `SOAPAction` e envelope de exemplo montado dos tipos XSD. Body *SOAP 1.1* e *SOAP 1.2* com o campo SOAPAction; SOAP Fault aparece em destaque na resposta e reprova as asserções ([#192](https://github.com/chmenegatti/zeno/pull/192))
+* **Menu do botão direito** em campos, editores e respostas: recortar, copiar, colar, selecionar tudo, desfazer e refazer ([#190](https://github.com/chmenegatti/zeno/pull/190))
+
+
 ## [1.5.2](https://github.com/chmenegatti/zeno/compare/v1.5.1...v1.5.2) (2026-11-23)
 
 ### Correções
