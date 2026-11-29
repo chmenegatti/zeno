@@ -51,6 +51,7 @@ Popular API clients keep piling on tabs, cloud accounts and ever more crowded sc
 | | |
 |---|---|
 | **Full HTTP** | All methods, query and path params (`:id` or `{id}` in the URL become editable rows), headers (as a table or bulk-edited as text), JSON/XML/text/form/multipart bodies with file upload, redirects, timeout and cancellation; per-request options (timeout, follow redirects and max hops, TLS verification) |
+| **SOAP** | SOAP 1.1 and 1.2 bodies with the `SOAPAction` (header or `action=` parameter) and `Content-Type` filled in; WSDL 1.1 import makes one folder per port and one request per operation with a sample envelope built from the XSD; a SOAP Fault is highlighted in the response and fails the assertions |
 | **GraphQL** | Query editor with schema-based autocomplete and validation (introspection against the request URL, with headers and auth), JSON variables with `{{ }}`, operation picker and formatting; imports GraphQL requests from Insomnia and Postman |
 | **WebSocket and SSE** | A `ws://`/`wss://` URL becomes a WebSocket connection: connect, send the body as a message (with variables and tags), timestamped log of sent/received messages, filter and pretty-printed JSON; `text/event-stream` responses show each event as it arrives, with a stop button and an *Events* tab in the history. Auth, cookies, proxy and mTLS work just like HTTP |
 | **gRPC** | A `grpc://host:port` URL (or `grpcs://` for TLS) becomes a gRPC call: services and methods via server reflection or a `.proto` file, JSON message with a sample generated from the schema, unary, server, client and bidi streaming with a timestamped log of each message, status and trailers; headers become metadata, auth and variables work like HTTP; imports gRPC requests from Insomnia |
@@ -63,7 +64,7 @@ Popular API clients keep piling on tabs, cloud accounts and ever more crowded sc
 | **Chaining and functions** | `{% response %}` uses the body, header or URL of another request, resending only when the value expires; `uuid`, `timestamp`, `faker`, `hash`, `base64`, `file`, `prompt` and `jsonpath` |
 | **Secrets vault** | AES-256-GCM with the key protected by the OS keychain (gnome-keyring/KWallet on Linux, DPAPI on Windows, Keychain on macOS) |
 | **cURL and code** | Paste a `curl` command into the URL and the request is built; copy as cURL or generate code in 20 languages and 37 libraries (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), with syntax highlighting, 2-space indentation and variables and tags already resolved (`Ctrl+Shift+G`) |
-| **Import** | Insomnia (data folder, v4 and v5 exports), OpenAPI 3 and Swagger 2 (file or URL) and Postman v2.1 with environments, with a preview and a list of anything that wasn't converted |
+| **Import** | Insomnia (data folder, v4 and v5 exports), OpenAPI 3 and Swagger 2 (file or URL), Postman v2.1 with environments and WSDL 1.1 (SOAP), with a preview and a list of anything that wasn't converted |
 | **Export** | Zip with Zeno's YAML, Insomnia (JSON v4) and Postman (v2.1 collection + environments), for one or several workspaces, with a preview of what doesn't fit the target format and vault secrets left empty or in clear text (your choice) |
 | **Organization** | Markdown docs for requests, folders and workspaces (edit/preview, tables, highlighted code); nested folders, drag to move/reorder, duplicate, rename, pin; deleting goes to a trash (*Undo* on the notice or `Ctrl+Z`, restore within 30 days); command palette with `Ctrl+P`; workspaces screen (`Ctrl+Shift+O`) with search across all requests, groups, colors, favorites, archive, plus git, vault and GitHub status (last push and whether it changed since) for each one |
 | **Response** | Pretty-printed JSON with syntax highlighting, JSONPath/XPath filter saved per request, search (`Ctrl+F`), click a key to copy its path or a `{% response %}` tag, headers, timings and a history of the last 20 responses; *Compare* diffs two responses (or one against a saved example) with status, time and size deltas, JSON key order ignored and unchanged lines collapsed |
@@ -155,7 +156,7 @@ npm run dev        # builds the UI and the app, then opens it
 
 ## Getting started
 
-1. **Import** (optional): workspace menu → *Import…*. Reads your installed Insomnia, files (Insomnia export, OpenAPI/Swagger, Postman collection and environments) or a spec URL. Pick the workspaces in the preview and keep the option to encrypt passwords and tokens checked.
+1. **Import** (optional): workspace menu → *Import…*. Reads your installed Insomnia, files (Insomnia export, OpenAPI/Swagger, Postman collection and environments, WSDL) or a spec URL. Pick the workspaces in the preview and keep the option to encrypt passwords and tokens checked.
 
    OpenAPI produces one folder per tag, one request per operation, `{{ base_url }}` set to the first server, path parameters like `{{ id }}` and a sample body built from the schema.
 2. **Or start from scratch**: *New workspace*, then `Ctrl+N` for a request.

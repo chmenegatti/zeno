@@ -414,7 +414,7 @@ func pmKV(list []*Doc, where string, w *warner) []any {
 	return out
 }
 
-var rawLang = map[string]string{"application/json": "json", "application/xml": "xml", "text/xml": "xml", "text/html": "html", "application/javascript": "javascript"}
+var rawLang = map[string]string{"application/json": "json", "application/xml": "xml", "text/xml": "xml", "application/soap+xml": "xml", "text/html": "html", "application/javascript": "javascript"}
 
 func pmBody(b *Doc, where string, w *warner) *Doc {
 	mime := b.Str("mime")

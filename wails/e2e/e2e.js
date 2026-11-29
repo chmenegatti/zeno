@@ -266,6 +266,21 @@
       }
     }
   })
+  await safe('SOAP + WSDL', async () => {
+    const pv = await z.importPreview({ url: B + '/calc?wsdl' })
+    ok('prévia WSDL', pv && pv.workspaces.length === 1 && pv.workspaces[0].requests === 4 && pv.warnings.length === 1, JSON.stringify(pv).slice(0, 200))
+    const after = await z.importRun(pv.workspaces.map((x) => x.id), false)
+    const cw = after.find((a) => a.id === pv.workspaces[0].id)
+    ok('pasta por porta SOAP, request por operação', cw.children.length === 2 && cw.children.every((f) => f.children.length === 2))
+    const fill = (r, a, b) => ({ ...r, body: { ...r.body, text: r.body.text.replace(/<tns:a>0</, `<tns:a>${a}<`).replace(/<tns:b>0</, `<tns:b>${b}<`) }, assertions: [{ enabled: true, source: 'status', op: 'eq', value: '200' }] })
+    const [somar, dividir] = cw.children[0].children
+    let r = await z.send(cw.id, fill(somar, 2, 3), null)
+    ok('Somar (SOAP 1.1)', /<SomarResult>5<\/SomarResult>/.test(r.history[0].body) && r.scripts?.tests.every((x) => x.ok), r.history[0].body.slice(0, 200))
+    r = await z.send(cw.id, fill(cw.children[1].children[0], 4, 6), null)
+    ok('Somar (SOAP 1.2, action no Content-Type)', /<SomarResult>10<\/SomarResult>/.test(r.history[0].body), r.history[0].body.slice(0, 200))
+    r = await z.send(cw.id, { ...fill(dividir, 1, 0), assertions: [{ enabled: true, source: 'time', op: 'lt', value: '60000' }] }, null)
+    ok('Fault reprova a asserção', r.history[0].status === 500 && r.scripts?.tests.some((x) => !x.ok && /divisão por zero/.test(x.error ?? '')), JSON.stringify(r.scripts?.tests))
+  })
   await safe('git', async () => {
     let st = await z.gitInit(wsId)
     ok('git init', st.repo, JSON.stringify(st).slice(0, 100))

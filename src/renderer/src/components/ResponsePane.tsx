@@ -11,6 +11,7 @@ import { prepare } from '@shared/prepare'
 import { isEventStream, isGrpcUrl, isWsUrl, parseSSE } from '@shared/stream'
 import { GrpcPane } from './Grpc'
 import { locale, t } from '@shared/i18n'
+import { soapFault } from '@shared/soap'
 
 type Section = 'body' | 'events' | 'headers' | 'tests' | 'timeline' | 'compare'
 
@@ -47,6 +48,8 @@ export function ResponsePane({ width }: { width: number }) {
   const wsMode = isWsUrl(modeUrl)
   const stream = !!res && !res.error && isEventStream(res.headers)
   const events = useMemo(() => (stream && res ? parseSSE(res.body) : []), [stream, res])
+  // SOAP Fault (#179) em destaque acima do body
+  const fault = useMemo(() => (res && res.bodyEncoding !== 'base64' && res.body.length < 4 << 20 ? soapFault(res.body) : null), [res])
   const liveEvents = id && sending[id] ? (live[id] ?? []) : []
   if (isGrpcUrl(modeUrl) && id)
     return (
@@ -163,7 +166,22 @@ export function ResponsePane({ width }: { width: number }) {
               </div>
               <div className={`min-h-0 flex-1 ${sec === 'body' || sec === 'compare' || sec === 'events' ? 'overflow-hidden' : 'overflow-auto'}`}>
                 {sec === 'events' && <SseEvents events={events} />}
-                {sec === 'body' && <ResponseView res={res} requestId={id!} pretty={pretty} />}
+                {sec === 'body' &&
+                  (fault ? (
+                    <div className="flex h-full flex-col">
+                      <div className="border-b border-tpink/30 bg-tpink/10 px-3 py-2 text-[12px]" role="alert" data-soap-fault>
+                        <span className="font-semibold text-tpink">{t('SOAP Fault')}</span>
+                        {fault.code && <span className="ml-2 font-mono text-dim">{fault.code}</span>}
+                        {fault.reason && <div className="mt-0.5 text-ink">{fault.reason}</div>}
+                        {fault.detail && <div className="mt-0.5 truncate font-mono text-[11.5px] text-dim" title={fault.detail}>{fault.detail}</div>}
+                      </div>
+                      <div className="min-h-0 flex-1">
+                        <ResponseView res={res} requestId={id!} pretty={pretty} />
+                      </div>
+                    </div>
+                  ) : (
+                    <ResponseView res={res} requestId={id!} pretty={pretty} />
+                  ))}
                 {sec === 'headers' && (
                   <table className="w-full font-mono text-[12px]">
                     <tbody>

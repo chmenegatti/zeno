@@ -3,6 +3,7 @@
 package assert
 
 import (
+	"html"
 	"regexp"
 	"strconv"
 	"strings"
@@ -162,10 +163,17 @@ func Evaluate(assertions []any, res *doc.Doc, resolve func(string) string) []Tes
 		}
 		return parsed, parseErr
 	}
+	checkFault := true
+	active := 0
 	for _, x := range assertions {
 		a, _ := x.(*doc.Doc)
 		if a == nil || a.Get("enabled") == false {
 			continue
+		}
+		active++
+		// quem confere o Fault de propósito (teste negativo) desliga a checagem automática
+		if strings.Contains(strings.ToLower(a.Str("path")+" "+a.Str("value")), "fault") {
+			checkFault = false
 		}
 		source, path, op := a.Str("source"), a.Str("path"), a.Str("op")
 		expected := resolve(a.Str("value"))
@@ -252,7 +260,52 @@ func Evaluate(assertions []any, res *doc.Doc, resolve func(string) string) []Tes
 		}
 		out = append(out, t)
 	}
+	// SOAP Fault (#179) conta como falha
+	if active > 0 && checkFault && res.Str("bodyEncoding") == "utf8" {
+		if code, reason, ok := SoapFault(res.Str("body")); ok {
+			out = append(out, Test{Name: i18n.T("sem SOAP Fault"), OK: false, Where: "asserção", Error: strings.TrimPrefix(code+": "+reason, ": ")})
+		}
+	}
 	return out
+}
+
+var (
+	soapEnvelopeRe = regexp.MustCompile(`<(?:[\w.-]+:)?Envelope[\s>]`)
+	soapFaultRe    = regexp.MustCompile(`(?s)<(?:[\w.-]+:)?Fault(?:\s[^>]*)?>(.*?)</(?:[\w.-]+:)?Fault>`)
+	tagRe          = regexp.MustCompile(`<[^>]+>`)
+)
+
+// soapInner: texto (sem tags) de um elemento
+func soapInner(xml, local string) string {
+	return strings.Join(strings.Fields(tagRe.ReplaceAllString(soapInner2(xml, local), " ")), " ")
+}
+
+// SoapFault: código e motivo do Fault de um envelope SOAP 1.1 (faultcode/faultstring) ou 1.2 (Code/Reason)
+func SoapFault(body string) (code, reason string, ok bool) {
+	if !soapEnvelopeRe.MatchString(body) {
+		return "", "", false
+	}
+	m := soapFaultRe.FindStringSubmatch(body)
+	if m == nil {
+		return "", "", false
+	}
+	f := m[1]
+	if code = soapInner(f, "faultcode"); code == "" {
+		code = soapInner(soapInner2(f, "Code"), "Value")
+	}
+	if reason = soapInner(f, "faultstring"); reason == "" {
+		reason = soapInner(soapInner2(f, "Reason"), "Text")
+	}
+	return code, html.UnescapeString(reason), true
+}
+
+// soapInner2: conteúdo bruto (com tags) de um elemento
+func soapInner2(xml, local string) string {
+	m := regexp.MustCompile(`(?s)<(?:[\w.-]+:)?` + local + `(?:\s[^>]*)?>(.*?)</(?:[\w.-]+:)?` + local + `>`).FindStringSubmatch(xml)
+	if m == nil {
+		return ""
+	}
+	return m[1]
 }
 
 type errText string

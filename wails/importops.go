@@ -59,9 +59,9 @@ func (a *App) importPreview(source any) (any, error) {
 			res, label = importers.Convert(docs, importers.SkipsTLS(dir)), dir
 		case "file":
 			files, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
-				Title: i18n.T("Importar (Insomnia, OpenAPI/Swagger, Postman)"),
+				Title: i18n.T("Importar (Insomnia, OpenAPI/Swagger, Postman, WSDL)"),
 				Filters: []runtime.FileFilter{
-					{DisplayName: i18n.T("JSON ou YAML"), Pattern: "*.json;*.yaml;*.yml"},
+					{DisplayName: i18n.T("JSON, YAML ou WSDL"), Pattern: "*.json;*.yaml;*.yml;*.wsdl;*.xml"},
 					{DisplayName: i18n.T("Todos"), Pattern: "*"},
 				},
 			})

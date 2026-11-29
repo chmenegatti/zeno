@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- calculadora de exemplo (#179): SOAP 1.1, SOAP 1.2 e um binding HTTP (ignorado no import) -->
+<wsdl:definitions xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/" xmlns:soap12="http://schemas.xmlsoap.org/wsdl/soap12/" xmlns:http="http://schemas.xmlsoap.org/wsdl/http/" xmlns:s="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://exemplo.zeno/calc" targetNamespace="http://exemplo.zeno/calc" name="Calculadora">
+  <wsdl:documentation>Calculadora de exemplo</wsdl:documentation>
+  <wsdl:types>
+    <s:schema elementFormDefault="qualified" targetNamespace="http://exemplo.zeno/calc">
+      <s:simpleType name="Modo">
+        <s:restriction base="s:string">
+          <s:enumeration value="inteira" />
+          <s:enumeration value="decimal" />
+        </s:restriction>
+      </s:simpleType>
+      <s:element name="Somar">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="a" type="s:int" />
+            <s:element minOccurs="1" maxOccurs="1" name="b" type="s:int" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="SomarResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="SomarResult" type="s:int" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="Dividir">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="a" type="s:int" />
+            <s:element minOccurs="1" maxOccurs="1" name="b" type="s:int" />
+            <s:element minOccurs="0" maxOccurs="1" name="modo" type="tns:Modo" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+      <s:element name="DividirResponse">
+        <s:complexType>
+          <s:sequence>
+            <s:element minOccurs="1" maxOccurs="1" name="DividirResult" type="s:double" />
+          </s:sequence>
+        </s:complexType>
+      </s:element>
+    </s:schema>
+  </wsdl:types>
+  <wsdl:message name="SomarSoapIn"><wsdl:part name="parameters" element="tns:Somar" /></wsdl:message>
+  <wsdl:message name="SomarSoapOut"><wsdl:part name="parameters" element="tns:SomarResponse" /></wsdl:message>
+  <wsdl:message name="DividirSoapIn"><wsdl:part name="parameters" element="tns:Dividir" /></wsdl:message>
+  <wsdl:message name="DividirSoapOut"><wsdl:part name="parameters" element="tns:DividirResponse" /></wsdl:message>
+  <wsdl:portType name="CalculadoraSoap">
+    <wsdl:operation name="Somar">
+      <wsdl:documentation>Soma dois inteiros</wsdl:documentation>
+      <wsdl:input message="tns:SomarSoapIn" />
+      <wsdl:output message="tns:SomarSoapOut" />
+    </wsdl:operation>
+    <wsdl:operation name="Dividir">
+      <wsdl:input message="tns:DividirSoapIn" />
+      <wsdl:output message="tns:DividirSoapOut" />
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="CalculadoraSoap" type="tns:CalculadoraSoap">
+    <soap:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="Somar">
+      <soap:operation soapAction="http://exemplo.zeno/calc/Somar" style="document" />
+      <wsdl:input><soap:body use="literal" /></wsdl:input>
+      <wsdl:output><soap:body use="literal" /></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="Dividir">
+      <soap:operation soapAction="http://exemplo.zeno/calc/Dividir" style="document" />
+      <wsdl:input><soap:body use="literal" /></wsdl:input>
+      <wsdl:output><soap:body use="literal" /></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="CalculadoraSoap12" type="tns:CalculadoraSoap">
+    <soap12:binding transport="http://schemas.xmlsoap.org/soap/http" />
+    <wsdl:operation name="Somar">
+      <soap12:operation soapAction="http://exemplo.zeno/calc/Somar" style="document" />
+      <wsdl:input><soap12:body use="literal" /></wsdl:input>
+      <wsdl:output><soap12:body use="literal" /></wsdl:output>
+    </wsdl:operation>
+    <wsdl:operation name="Dividir">
+      <soap12:operation soapAction="http://exemplo.zeno/calc/Dividir" style="document" />
+      <wsdl:input><soap12:body use="literal" /></wsdl:input>
+      <wsdl:output><soap12:body use="literal" /></wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:binding name="CalculadoraHttpGet" type="tns:CalculadoraSoap">
+    <http:binding verb="GET" />
+  </wsdl:binding>
+  <wsdl:service name="Calculadora">
+    <wsdl:port name="CalculadoraSoap" binding="tns:CalculadoraSoap">
+      <soap:address location="http://127.0.0.1:4777/calc" />
+    </wsdl:port>
+    <wsdl:port name="CalculadoraSoap12" binding="tns:CalculadoraSoap12">
+      <soap12:address location="http://127.0.0.1:4777/calc" />
+    </wsdl:port>
+    <wsdl:port name="CalculadoraHttpGet" binding="tns:CalculadoraHttpGet">
+      <http:address location="http://127.0.0.1:4777/calc" />
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

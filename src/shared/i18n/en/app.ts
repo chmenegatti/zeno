@@ -32,7 +32,10 @@ const en: Record<string, string> = {
   'Refazer': 'Redo',
   'Recortar': 'Cut',
   'Colar': 'Paste',
-  'Selecionar tudo': 'Select all'
+  'Selecionar tudo': 'Select all',
+  // SOAP (#179)
+  'Vai no header SOAPAction (1.1) ou no action= do Content-Type (1.2)': 'Goes in the SOAPAction header (1.1) or the Content-Type action= parameter (1.2)',
+  'SOAP Fault': 'SOAP Fault'
 }
 
 export default en
