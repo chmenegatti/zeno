@@ -30,7 +30,7 @@ function useCommands(): Command[] {
     const b = bindings(app.ui?.hotkeys)
     const { openModal, setApp } = useStore.getState()
     const out: Command[] = HOTKEYS.filter((h) => !SKIP.has(h.id)).map((h) => ({ id: h.id, label: t(h.label), keys: b[h.id], run: () => runAction(h.id) }))
-    out.push({ id: 'import', label: t('Importar (Insomnia, OpenAPI, Postman)'), run: () => openModal({ kind: 'import' }) })
+    out.push({ id: 'import', label: t('Importar (Insomnia, OpenAPI, Postman, WSDL)'), run: () => openModal({ kind: 'import' }) })
     for (const th of THEMES)
       if (th.id !== (app.ui?.theme ?? DEFAULT_THEME))
         out.push({ id: `theme:${th.id}`, label: t('Tema: {name}', { name: th.name }), hint: th.dark ? t('escuro') : t('claro'), run: () => setUi({ theme: th.id === DEFAULT_THEME ? undefined : th.id }) })

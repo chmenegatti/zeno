@@ -96,7 +96,7 @@ const en: Record<string, string> = {
 
   // Sidebar.tsx
   'Nenhum workspace ainda.': 'No workspaces yet.',
-  'Importar (Insomnia, OpenAPI, Postman)': 'Import (Insomnia, OpenAPI, Postman)',
+  'Importar (Insomnia, OpenAPI, Postman, WSDL)': 'Import (Insomnia, OpenAPI, Postman, WSDL)',
   'Meu workspace': 'My workspace',
   'Criar workspace vazio': 'Create empty workspace',
   'Filtrar  ({key})': 'Filter  ({key})',
@@ -120,7 +120,7 @@ const en: Record<string, string> = {
   'Configurações do workspace': 'Workspace settings',
   'Gerenciar workspaces…': 'Manage workspaces…',
   'Abrir workspace de uma pasta…': 'Open workspace from a folder…',
-  'Importar (Insomnia, OpenAPI, Postman)…': 'Import (Insomnia, OpenAPI, Postman)…',
+  'Importar (Insomnia, OpenAPI, Postman, WSDL)…': 'Import (Insomnia, OpenAPI, Postman, WSDL)…',
   'Abrir pasta de dados': 'Open data folder',
   'Ambiente ({key})': 'Environment ({key})',
   'Só base': 'Base only',

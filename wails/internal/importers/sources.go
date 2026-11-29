@@ -1,7 +1,7 @@
 package importers
 
 // Detecta o formato de cada arquivo/URL e converte (port de src/main/import-sources.ts): Insomnia v4
-// (JSON) e v5 (YAML), OpenAPI 3.x, Swagger 2.0 e Postman (coleção v2.x + arquivos de ambiente).
+// (JSON) e v5 (YAML), OpenAPI 3.x, Swagger 2.0, Postman (coleção v2.x + arquivos de ambiente) e WSDL 1.1.
 
 import (
 	"context"
@@ -90,6 +90,15 @@ func ParseSources(sources []Source, extra []Extra) (Result, error) {
 			add(Convert(docs, false))
 			continue
 		}
+		// WSDL (#179): XML, antes do parse de JSON/YAML
+		if IsWSDL(src.Text) {
+			r, err := ConvertWSDL(src.Text, src.URL)
+			if err != nil {
+				return Result{}, fmt.Errorf("%s: %w", src.Name, err)
+			}
+			add(r)
+			continue
+		}
 		raw, err := parse(src)
 		if err != nil {
 			return Result{}, err
@@ -121,7 +130,7 @@ func ParseSources(sources []Source, extra []Extra) (Result, error) {
 		case truthy(get(raw, "info", "schema")) && postmanV1.MatchString(jsString(get(raw, "info", "schema"))):
 			return Result{}, errors.New(i18n.T("%s: coleção Postman v1; exporte de novo como v2.1", src.Name))
 		default:
-			return Result{}, errors.New(i18n.T("%s: formato não reconhecido (esperado Insomnia, OpenAPI/Swagger ou Postman)", src.Name))
+			return Result{}, errors.New(i18n.T("%s: formato não reconhecido (esperado Insomnia, OpenAPI/Swagger, Postman ou WSDL)", src.Name))
 		}
 	}
 	for _, c := range collections {
@@ -153,7 +162,7 @@ func FetchSource(ctx context.Context, rawURL string) (Source, error) {
 	if err != nil {
 		return Source{}, err
 	}
-	req.Header.Set("Accept", "application/json, application/yaml, text/yaml, */*")
+	req.Header.Set("Accept", "application/json, application/yaml, text/yaml, text/xml, */*")
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return Source{}, fmt.Errorf("%s: %w", u, err)

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { prepare } from '@shared/prepare'
 import { pathParamNames } from '@shared/pathparams'
 import { effectiveAuth } from '@shared/tree'
-import type { Auth, AuthType, Body, RequestDoc, RequestSettings, Workspace } from '@shared/types'
+import type { Auth, AuthType, Body, KV, RequestDoc, RequestSettings, Workspace } from '@shared/types'
 import { activeEnvId, activeRequest, api, useStore } from '../state'
 import { CodeEditor, langFor } from './CodeEditor'
 import { KeyValueTable } from './KeyValueTable'
@@ -22,6 +22,7 @@ import { parseCurl } from '@shared/curl'
 import { beautifyJson } from '@shared/format'
 import { Select } from './Select'
 import { kl } from '../keys'
+import { SOAP_MIME, soapAction, soapEnvelope, soapHeaders, soapVersion } from '@shared/soap'
 import { newOAuth2, OAuthFields, OAuthTokenPanel } from './OAuth'
 import { ExamplesEditor } from './Mock'
 import { t, tk } from '@shared/i18n'
@@ -35,11 +36,20 @@ const BODY_TYPES: { mime: string | null; label: string }[] = [
   { mime: null, label: tk('Sem body') },
   { mime: 'application/json', label: 'JSON' },
   { mime: 'application/xml', label: 'XML' },
+  { mime: SOAP_MIME['1.1'], label: 'SOAP 1.1' },
+  { mime: SOAP_MIME['1.2'], label: 'SOAP 1.2' },
   { mime: 'text/plain', label: tk('Texto') },
   { mime: 'application/x-www-form-urlencoded', label: 'Form URL-encoded' },
   { mime: 'multipart/form-data', label: 'Multipart' },
   { mime: 'application/graphql', label: 'GraphQL' }
 ]
+
+// troca o namespace do envelope ao mudar entre SOAP 1.1 e 1.2
+function swapEnvelope(text: string, to: '1.1' | '1.2'): string {
+  const ns11 = 'http://schemas.xmlsoap.org/soap/envelope/'
+  const ns12 = 'http://www.w3.org/2003/05/soap-envelope'
+  return to === '1.2' ? text.split(ns11).join(ns12) : text.split(ns12).join(ns11)
+}
 
 const AUTH_LABEL: Record<AuthType, string> = {
   inherit: tk('Herdar da pasta'),
@@ -157,7 +167,7 @@ export function RequestPane() {
           options={[
             ...(grpcMode ? [] : [{ id: 'params' as const, label: <>Params<Count n={req.params.length + pathParamNames(req.url).length} /></> }]),
             { id: 'headers', label: <>{grpcMode ? 'Metadata' : 'Headers'}<Count n={req.headers.length} /></> },
-            { id: 'body', label: <>{wsMode || grpcMode ? t('Mensagem') : 'Body'}{req.body.mime && <span className="ml-1 text-[10.5px] text-faint">{t(BODY_TYPES.find((b) => b.mime === req.body.mime)?.label ?? req.body.mime)}</span>}</> },
+            { id: 'body', label: <>{wsMode || grpcMode ? t('Mensagem') : 'Body'}{req.body.mime && <span className="ml-1 whitespace-nowrap text-[10.5px] text-faint">{t(BODY_TYPES.find((b) => b.mime === req.body.mime)?.label ?? req.body.mime)}</span>}</> },
             { id: 'auth', label: <>Auth<span className="ml-1 text-[10.5px] text-faint">{req.auth.type === 'inherit' ? '↑' : req.auth.type === 'none' ? '' : req.auth.type === 'oauth2' ? 'OAuth2' : t(AUTH_LABEL[req.auth.type])}</span></> },
             { id: 'scripts', label: <>Scripts{hasScripts(req.scripts) ? <span className="ml-1 text-[10.5px] text-tpurple">●</span> : ancestors.some((a) => hasScripts(a.scripts)) ? <span className="ml-1 text-[10.5px] text-faint">↑</span> : null}</> },
             { id: 'assertions', label: <>{t('Asserções')}<Count n={req.assertions?.filter((a) => a.enabled).length ?? 0} /></> },
@@ -197,7 +207,7 @@ export function RequestPane() {
             )}
           </div>
         )}
-        {sec === 'body' && <BodyEditor body={req.body} onChange={(body) => update({ body })} gql={{ wsId: cur.ws.id, req, envId }} ws={wsMode ? req.id : undefined} grpc={grpcMode ? req.id : undefined} />}
+        {sec === 'body' && <BodyEditor body={req.body} onChange={(body) => update({ body })} headers={req.headers} onSoap={(body, headers) => update({ body, headers })} gql={{ wsId: cur.ws.id, req, envId }} ws={wsMode ? req.id : undefined} grpc={grpcMode ? req.id : undefined} />}
         {sec === 'auth' && <AuthEditor auth={req.auth} inherited={effectiveAuth({ ...req, auth: { type: 'inherit' } }, ancestors)} onChange={(auth) => update({ auth })} oauthCtx={{ wsId: cur.ws.id, req, envId }} />}
         {sec === 'scripts' && <ScriptsEditor scripts={req.scripts} onChange={(scripts) => update({ scripts })} />}
         {sec === 'assertions' && <AssertionsEditor list={req.assertions ?? []} onChange={(assertions) => update({ assertions: assertions.length ? assertions : undefined })} />}
@@ -229,12 +239,24 @@ function WsButton({ reqId }: { reqId: string }) {
   )
 }
 
-function BodyEditor({ body, onChange, gql, ws, grpc }: { body: Body; onChange: (b: Body) => void; gql: GraphQLCtx; ws?: string; grpc?: string }) {
+function BodyEditor({ body, onChange, gql, ws, grpc, headers, onSoap }: { body: Body; onChange: (b: Body) => void; gql: GraphQLCtx; ws?: string; grpc?: string; headers?: KV[]; onSoap?: (b: Body, h: KV[]) => void }) {
   const wsOpen = useStore((s) => (ws ? s.wsState[ws] === 'open' : false))
   const isForm = body.mime === 'application/x-www-form-urlencoded' || body.mime === 'multipart/form-data'
+  const soap = soapVersion(body.mime)
   const setMime = (mime: string | null) => {
     const toForm = mime === 'application/x-www-form-urlencoded' || mime === 'multipart/form-data'
-    onChange(toForm ? { mime, fields: body.fields ?? [] } : { mime, text: body.text ?? '' })
+    const next: Body = toForm ? { mime, fields: body.fields ?? [] } : { mime, text: body.text ?? '' }
+    const to = soapVersion(mime)
+    if (headers && onSoap && (to || soap)) {
+      // SOAP (#179): Content-Type e SOAPAction explícitos nos headers; o envelope troca de namespace junto
+      if (to) {
+        const text = body.text ?? ''
+        next.text = !text.trim() ? soapEnvelope(to) : soap && soap !== to ? swapEnvelope(text, to) : text
+        return onSoap(next, soapHeaders(headers, to, soap ? soapAction(headers, soap) : ''))
+      }
+      return onSoap(next, headers.filter((h) => !/^(content-type|soapaction)$/i.test(h.name.trim())))
+    }
+    onChange(next)
   }
   const format = () => {
     try {
@@ -253,6 +275,12 @@ function BodyEditor({ body, onChange, gql, ws, grpc }: { body: Body; onChange: (
           {body.mime && !BODY_TYPES.some((b) => b.mime === body.mime) && <option value={body.mime}>{body.mime}</option>}
         </Select>
         {body.mime === 'application/json' && <button className="btn btn-ghost py-1" onClick={format}>{t('Formatar')}</button>}
+        {soap && headers && onSoap && (
+          <label className="flex min-w-0 flex-1 items-center gap-2" title={t('Vai no header SOAPAction (1.1) ou no action= do Content-Type (1.2)')}>
+            <span className="shrink-0 text-[11.5px] text-faint">SOAPAction</span>
+            <input className="field min-w-0 flex-1 py-1 font-mono text-[12px]" placeholder="http://…/Operacao" value={soapAction(headers, soap)} onChange={(e) => onSoap(body, soapHeaders(headers, soap, e.target.value))} />
+          </label>
+        )}
       </div>
       {body.mime === null && <p className="px-3 text-faint">{ws ? t('Escolha um tipo (JSON, texto…) pra escrever a mensagem.') : t('Este request não envia body.')}</p>}
       {grpc && <GrpcSendBar reqId={grpc} />}

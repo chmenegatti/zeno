@@ -82,3 +82,30 @@ func TestHeaderDoEnvio(t *testing.T) {
 		}
 	}
 }
+
+func TestSoapFault(t *testing.T) {
+	fault := `<s:Envelope xmlns:s="http://schemas.xmlsoap.org/soap/envelope/"><s:Body><s:Fault><faultcode>s:Client</faultcode><faultstring>divisão &amp; zero</faultstring></s:Fault></s:Body></s:Envelope>`
+	res := doc.New("status", int64(500), "bodyEncoding", "utf8", "body", fault, "headers", []any{})
+	st := []any{doc.New("enabled", true, "source", "status", "op", "lt", "value", "600")}
+	got := Evaluate(st, res, nil)
+	if len(got) != 2 || !got[0].OK || got[1].OK || got[1].Error != "s:Client: divisão & zero" {
+		t.Fatalf("%+v", got)
+	}
+	// teste negativo: quem confere o Fault não ganha a falha automática
+	neg := []any{doc.New("enabled", true, "source", "body", "op", "contains", "value", "Fault")}
+	if got := Evaluate(neg, res, nil); len(got) != 1 || !got[0].OK {
+		t.Fatalf("%+v", got)
+	}
+	// SOAP 1.2
+	c, r, ok := SoapFault(`<env:Envelope><env:Body><env:Fault><env:Code><env:Value>env:Sender</env:Value></env:Code><env:Reason><env:Text>x</env:Text></env:Reason></env:Fault></env:Body></env:Envelope>`)
+	if !ok || c != "env:Sender" || r != "x" {
+		t.Fatal(c, r, ok)
+	}
+	// sem asserções ou sem Fault: nada
+	if got := Evaluate(nil, res, nil); len(got) != 0 {
+		t.Fatalf("%+v", got)
+	}
+	if _, _, ok := SoapFault(`<x><Fault/></x>`); ok {
+		t.Fatal("não é envelope")
+	}
+}

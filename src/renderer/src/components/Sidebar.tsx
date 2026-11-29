@@ -82,7 +82,7 @@ export function Sidebar() {
         <WorkspaceBar />
         <div className="flex flex-col gap-2 p-3">
           <p className="text-dim">{t('Nenhum workspace ainda.')}</p>
-          <button className="btn btn-accent" onClick={() => useStore.getState().openModal({ kind: 'import' })}>{t('Importar (Insomnia, OpenAPI, Postman)')}</button>
+          <button className="btn btn-accent" onClick={() => useStore.getState().openModal({ kind: 'import' })}>{t('Importar (Insomnia, OpenAPI, Postman, WSDL)')}</button>
           <button className="btn" onClick={() => api.createWorkspace(t('Meu workspace')).then((list) => { useStore.getState().setWorkspaces(list); useStore.getState().setApp({ activeWorkspaceId: list[0]?.id }) })}>{t('Criar workspace vazio')}</button>
         </div>
       </aside>
@@ -336,7 +336,7 @@ function WorkspaceBar() {
             useStore.getState().setWorkspaces(r.workspaces)
             setApp({ activeWorkspaceId: r.id, activeRequestId: undefined })
           }}>{t('Abrir workspace de uma pasta…')}</button>
-          <button className="block w-full px-3 py-1.5 text-left hover:bg-line" onClick={() => { setOpen(false); openModal({ kind: 'import' }) }}>⇣ {t('Importar (Insomnia, OpenAPI, Postman)…')}</button>
+          <button className="block w-full px-3 py-1.5 text-left hover:bg-line" onClick={() => { setOpen(false); openModal({ kind: 'import' }) }}>⇣ {t('Importar (Insomnia, OpenAPI, Postman, WSDL)…')}</button>
           <button className="block w-full px-3 py-1.5 text-left hover:bg-line" onClick={() => { setOpen(false); openModal({ kind: 'github' }) }}>☁ {t('Salvar no GitHub…')}</button>
           <button className="block w-full px-3 py-1.5 text-left hover:bg-line" onClick={() => { setOpen(false); api.openDataDir() }}>{t('Abrir pasta de dados')}</button>
         </div>

@@ -49,6 +49,7 @@ Clientes de API populares foram ganhando abas, contas na nuvem e telas cada vez 
 | | |
 |---|---|
 | **HTTP completo** | Todos os métodos, params de query e de caminho (`:id` ou `{id}` na URL viram linhas editáveis), headers (em tabela ou editados como texto), body JSON/XML/texto/form/multipart com arquivo, redirects, timeout e cancelamento; opções por request (timeout, seguir redirects e máximo de saltos, verificação TLS) |
+| **SOAP** | Body SOAP 1.1 e 1.2 com `SOAPAction` (header ou parâmetro `action=`) e `Content-Type` preenchidos; importação de WSDL 1.1 cria uma pasta por porta e um request por operação, com envelope de exemplo montado do XSD; SOAP Fault aparece em destaque na resposta e reprova as asserções |
 | **GraphQL** | Editor de consulta com autocomplete e validação pelo schema (introspecção na URL do request, com headers e auth), variáveis em JSON com `{{ }}`, escolha da operação e formatação; importa o GraphQL do Insomnia e do Postman |
 | **WebSocket e SSE** | URL `ws://`/`wss://` vira conexão WebSocket: conectar, mandar o body como mensagem (com variáveis e tags), log com horário de enviadas/recebidas, filtro e JSON formatado; respostas `text/event-stream` mostram cada evento conforme chega, com parar e aba *Eventos* no histórico. Auth, cookies, proxy e mTLS iguais ao HTTP |
 | **gRPC** | URL `grpc://host:porta` (ou `grpcs://` com TLS) vira chamada gRPC: serviços e métodos por server reflection ou por um arquivo `.proto`, mensagem em JSON com exemplo gerado do schema, unary, server, client e bidi streaming com log de cada mensagem e horário, status e trailers; headers viram metadata, auth e variáveis iguais ao HTTP; importa o gRPC do Insomnia |
@@ -61,7 +62,7 @@ Clientes de API populares foram ganhando abas, contas na nuvem e telas cada vez 
 | **Encadeamento e funções** | `{% response %}` usa o body, header ou URL de outro request, reenviando só quando o valor expira; `uuid`, `timestamp`, `faker`, `hash`, `base64`, `file`, `prompt` e `jsonpath` |
 | **Cofre de segredos** | AES-256-GCM com a chave protegida pelo chaveiro do sistema (gnome-keyring/KWallet no Linux, DPAPI no Windows, Keychain no macOS) |
 | **cURL e código** | Cole um `curl` na URL e o request é montado; copie como cURL ou gere código em 20 linguagens e 37 bibliotecas (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), com realce de sintaxe, indentação de 2 espaços e variáveis e tags já resolvidas (`Ctrl+Shift+G`) |
-| **Importação** | Insomnia (pasta, export v4 e v5), OpenAPI 3 e Swagger 2 (arquivo ou URL) e Postman v2.1 com ambientes, com prévia e lista do que não foi convertido |
+| **Importação** | Insomnia (pasta, export v4 e v5), OpenAPI 3 e Swagger 2 (arquivo ou URL), Postman v2.1 com ambientes e WSDL 1.1 (SOAP), com prévia e lista do que não foi convertido |
 | **Exportação** | Zip com os YAML do Zeno, Insomnia (JSON v4) e Postman (coleção v2.1 + ambientes), de um ou vários workspaces, com prévia do que não cabe no outro formato e segredos do cofre vazios ou abertos (você escolhe) |
 | **Organização** | Docs em Markdown pra requests, pastas e workspaces (editar/visualizar, tabelas, código com realce); pastas aninhadas, arrastar pra mover/reordenar, duplicar, renomear, fixar; excluir vai pra lixeira (*Desfazer* no aviso ou `Ctrl+Z`, restaurar em até 30 dias); paleta de comandos com `Ctrl+P`; tela de workspaces (`Ctrl+Shift+O`) com busca em todos os requests, grupos, cores, favoritos, arquivar, git, cofre e GitHub (último envio e se mudou desde então) de cada um |
 | **Resposta** | JSON formatado com destaque de sintaxe, filtro JSONPath/XPath salvo por request, busca (`Ctrl+F`), clique na chave pra copiar o caminho ou a tag `{% response %}`, headers, tempos e histórico das últimas 20 respostas; *Comparar* mostra a diferença entre duas respostas (ou uma e um exemplo salvo), com status, tempo e tamanho, ignorando a ordem das chaves do JSON e recolhendo linhas iguais |
@@ -153,7 +154,7 @@ npm run dev        # compila a interface e o app e abre
 
 ## Primeiros passos
 
-1. **Importe** (opcional): menu do workspace → *Importar…*. Lê o Insomnia instalado, arquivos (export do Insomnia, OpenAPI/Swagger, coleção e ambientes do Postman) ou a URL de um spec. Escolha os workspaces na prévia e deixe marcada a opção de criptografar senhas e tokens.
+1. **Importe** (opcional): menu do workspace → *Importar…*. Lê o Insomnia instalado, arquivos (export do Insomnia, OpenAPI/Swagger, coleção e ambientes do Postman, WSDL) ou a URL de um spec. Escolha os workspaces na prévia e deixe marcada a opção de criptografar senhas e tokens.
 
    Do OpenAPI sai uma pasta por tag, um request por operação, `{{ base_url }}` com o primeiro servidor, parâmetros de path como `{{ id }}` e body de exemplo montado do schema.
 2. **Ou crie do zero**: *Novo workspace*, depois `Ctrl+N` para um request.
