@@ -15,6 +15,8 @@ srv=$!
 gsrv=$!
 trap 'kill $srv $gsrv 2>/dev/null; rm -rf "$data"' EXIT
 sleep 1
+# área de transferência: no Wayland, janela sem foco não lê nem grava (menu de texto, #189)
+export GDK_BACKEND=${GDK_BACKEND:-x11}
 out=$(ZENO_UPDATE_URL=http://127.0.0.1:4777/gh/latest ZENO_NO_KEYRING=1 ZENO_DATA_DIR=$data ZENO_SCRIPT="$(cat "$here/e2e.js")" timeout 180 "$here/../build/zeno" 2>&1 | while IFS= read -r line; do
   case "$line" in
     # arquivos vivos: edita um YAML por fora (depois da janela em que o app ignora as próprias gravações)

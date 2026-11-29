@@ -26,7 +26,13 @@ const en: Record<string, string> = {
   'Atualize pelo gerenciador de pacotes:': 'Update with your package manager:',
   'Baixe o AppImage novo e substitua o atual.': 'Download the new AppImage and replace the current one.',
   'Novidades': "What's new",
-  'Pular esta versão': 'Skip this version'
+  'Pular esta versão': 'Skip this version',
+  // menu de texto (#189)
+  'Desfazer': 'Undo',
+  'Refazer': 'Redo',
+  'Recortar': 'Cut',
+  'Colar': 'Paste',
+  'Selecionar tudo': 'Select all'
 }
 
 export default en
