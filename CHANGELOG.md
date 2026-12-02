@@ -2,6 +2,18 @@
 
 Mudanças relevantes do Zeno, por versão. Gerado a partir dos commits ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) com `npm run release`.
 
+## [1.6.1](https://github.com/chmenegatti/zeno/compare/v1.6.0...v1.6.1) (2026-12-02)
+
+### Novidades
+
+* **Novo request a partir de um curl**: cole o comando numa janela própria (menu da sidebar, paleta de comandos ou `Ctrl+V` fora dos campos) e o request nasce na pasta, com método, headers, body e auth ([#203](https://github.com/chmenegatti/zeno/pull/203))
+* **Importar › Escolher pasta do Insomnia…**: lê a pasta do Insomnia que você escolher (outra instalação, versão portátil) ([#202](https://github.com/chmenegatti/zeno/pull/202))
+
+### Correções
+
+* **Snap**: a importação da pasta do Insomnia passa pelo seletor do sistema, que libera só a pasta escolhida; sai a permissão `insomnia-config`, que a Snap Store recusou, e as versões voltam a publicar na loja sem revisão manual ([#202](https://github.com/chmenegatti/zeno/pull/202))
+
+
 ## [1.6.0](https://github.com/chmenegatti/zeno/compare/v1.5.2...v1.6.0) (2026-11-29)
 
 ### Novidades
