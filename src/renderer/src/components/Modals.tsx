@@ -421,7 +421,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
 
   const [url, setUrl] = useState('')
   /** quiet: na abertura, sem Insomnia instalado não é erro */
-  const load = async (source: 'insomnia' | 'file' | { url: string }, quiet = false) => {
+  const load = async (source: 'insomnia' | 'insomniaDir' | 'file' | { url: string }, quiet = false) => {
     setBusy(true)
     const p = quiet ? await api.importPreview(source).catch(() => null) : await run(api.importPreview(source))
     setBusy(false)
@@ -454,6 +454,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn" onClick={() => load('insomnia')} disabled={busy}>{t('Ler ~/.config/Insomnia')}</button>
+          <button className="btn" onClick={() => load('insomniaDir')} disabled={busy} title={t('Para outra instalação do Insomnia ou quando o Zeno não consegue ler ~/.config/Insomnia (snap)')}>{t('Escolher pasta do Insomnia…')}</button>
           <button className="btn" onClick={() => load('file')} disabled={busy}>{t('Escolher arquivos…')}</button>
           <form className="flex min-w-[260px] flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim()) load({ url: url.trim() }) }}>
             <input className="field min-w-0 flex-1" placeholder={t('URL de um OpenAPI/Swagger, WSDL ou coleção')} value={url} onChange={(e) => setUrl(e.target.value)} />
@@ -464,7 +465,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
         <p className="text-[11.5px] text-faint">
           {t('Aceita Insomnia (pasta, export v4 JSON ou v5 YAML), OpenAPI 3 e Swagger 2 (JSON ou YAML), Postman v2.1 e WSDL 1.1 (SOAP). Para o Postman, escolha a coleção junto com os arquivos de ambiente.')}
         </p>
-        {!preview && !busy && <p className="py-4 text-center text-dim">{t('Nenhum Insomnia encontrado em ~/.config/Insomnia. Escolha um arquivo ou informe uma URL.')}</p>}
+        {!preview && !busy && <p className="py-4 text-center text-dim">{t('Nenhum Insomnia encontrado em ~/.config/Insomnia. Escolha a pasta do Insomnia, um arquivo ou informe uma URL.')}</p>}
         {preview && (
           <>
             <p className="text-[11.5px] text-faint">{t('Origem:')} <code className="select-text">{preview.source}</code>. {t('Nada é alterado na origem.')}</p>
