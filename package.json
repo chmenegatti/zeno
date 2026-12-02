@@ -45,7 +45,7 @@
     "dompurify": "^3.4.18",
     "graphql": "^16.15.0",
     "httpsnippet": "^3.0.10",
-    "marked": "^18.2.1"
+    "marked": "^18.3.0"
   },
   "devDependencies": {
     "@codemirror/lang-javascript": "^6.2.5",
