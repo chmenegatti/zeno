@@ -61,7 +61,7 @@ Clientes de API populares foram ganhando abas, contas na nuvem e telas cada vez 
 | **Asserções e executor** | Checagens de status, header, JSONPath, body e tempo sem programar; rode uma pasta inteira com iterações, dados CSV/JSON e relatório JUnit, no app ou com `zeno run` no CI |
 | **Encadeamento e funções** | `{% response %}` usa o body, header ou URL de outro request, reenviando só quando o valor expira; `uuid`, `timestamp`, `faker`, `hash`, `base64`, `file`, `prompt` e `jsonpath` |
 | **Cofre de segredos** | AES-256-GCM com a chave protegida pelo chaveiro do sistema (gnome-keyring/KWallet no Linux, DPAPI no Windows, Keychain no macOS) |
-| **cURL e código** | Cole um `curl` na URL e o request é montado; copie como cURL ou gere código em 20 linguagens e 37 bibliotecas (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), com realce de sintaxe, indentação de 2 espaços e variáveis e tags já resolvidas (`Ctrl+Shift+G`) |
+| **cURL e código** | Cole um `curl` na URL e o request é montado, ou crie um request novo a partir dele (`Ctrl+V` fora dos campos, *Novo request de cURL…* no menu da sidebar ou na paleta de comandos); copie como cURL ou gere código em 20 linguagens e 37 bibliotecas (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), com realce de sintaxe, indentação de 2 espaços e variáveis e tags já resolvidas (`Ctrl+Shift+G`) |
 | **Importação** | Insomnia (pasta, export v4 e v5), OpenAPI 3 e Swagger 2 (arquivo ou URL), Postman v2.1 com ambientes e WSDL 1.1 (SOAP), com prévia e lista do que não foi convertido |
 | **Exportação** | Zip com os YAML do Zeno, Insomnia (JSON v4) e Postman (coleção v2.1 + ambientes), de um ou vários workspaces, com prévia do que não cabe no outro formato e segredos do cofre vazios ou abertos (você escolhe) |
 | **Organização** | Docs em Markdown pra requests, pastas e workspaces (editar/visualizar, tabelas, código com realce); pastas aninhadas, arrastar pra mover/reordenar, duplicar, renomear, fixar; excluir vai pra lixeira (*Desfazer* no aviso ou `Ctrl+Z`, restaurar em até 30 dias); paleta de comandos com `Ctrl+P`; tela de workspaces (`Ctrl+Shift+O`) com busca em todos os requests, grupos, cores, favoritos, arquivar, git, cofre e GitHub (último envio e se mudou desde então) de cada um |
@@ -163,7 +163,7 @@ npm run dev        # compila a interface e o app e abre
 
 > Quer só experimentar? Importe [`examples/insomnia/github-api.insomnia.json`](examples/insomnia/github-api.insomnia.json) (*Importar… › Arquivo*, ou pela URL do arquivo *raw* no GitHub): requests pra API pública do GitHub com variáveis, dois ambientes, encadeamento com `{% response %}`, scripts com testes, resposta em HTML e imagem. A pasta *Autenticado* usa `github_token`: ponha um token no ambiente Base e marque como segredo pra ele ir pro cofre.
 
-> Tem um `curl` pronto (da documentação ou do *Copy as cURL* do navegador)? Cole no campo de URL: método, headers, body, query, `-u` e Bearer viram campos do request.
+> Tem um `curl` pronto (da documentação ou do *Copy as cURL* do navegador)? Cole no campo de URL, ou aperte `Ctrl+V` fora de qualquer campo pra criar um request novo: método, headers, body, query, `-u` e Bearer viram campos do request.
 
 ### Atalhos
 

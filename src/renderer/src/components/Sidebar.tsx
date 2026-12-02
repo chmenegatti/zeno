@@ -7,6 +7,7 @@ import {
   api,
   createFolderIn,
   createRequestIn,
+  openCurl,
   deleteNode,
   duplicateNode,
   moveNode,
@@ -252,6 +253,7 @@ function ContextMenu({ menu, ws, onRename }: { menu: Menu; ws: Workspace; onRena
   const items: [string, () => void][] = []
   if (!n || n.kind === 'folder') {
     items.push([t('Novo request'), () => createRequestIn(parentId)])
+    items.push([t('Novo request de cURL…'), () => openCurl(parentId)])
     items.push([t('Nova pasta'), () => createFolderIn(parentId)])
   }
   if (n?.kind === 'folder') {
