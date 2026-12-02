@@ -35,7 +35,12 @@ const en: Record<string, string> = {
   'Selecionar tudo': 'Select all',
   // SOAP (#179)
   'Vai no header SOAPAction (1.1) ou no action= do Content-Type (1.2)': 'Goes in the SOAPAction header (1.1) or the Content-Type action= parameter (1.2)',
-  'SOAP Fault': 'SOAP Fault'
+  'SOAP Fault': 'SOAP Fault',
+  // novo request de curl
+  'Novo request a partir de cURL': 'New request from cURL',
+  'Novo request de cURL…': 'New request from cURL…',
+  'Criar request': 'Create request',
+  'ou Ctrl+V de um curl fora dos campos': 'or Ctrl+V a curl outside the fields'
 }
 
 export default en

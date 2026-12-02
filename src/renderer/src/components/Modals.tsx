@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { newId } from '@shared/tree'
 import type { Environment, Folder, ImportPreview, Workspace } from '@shared/types'
 import { findNode } from '@shared/tree'
-import { activeWorkspace, api, deleteEnvironment, saveEnvironment, saveFolder, useStore } from '../state'
+import { activeWorkspace, api, createRequestFromCurl, deleteEnvironment, saveEnvironment, saveFolder, useStore } from '../state'
 import { CodeEditor } from './CodeEditor'
 import { KeyValueTable } from './KeyValueTable'
 import { AuthEditor } from './RequestPane'
@@ -22,6 +22,7 @@ import { LockIcon, useVaultStatus } from './Secret'
 import { Modal } from './ui'
 import { kl } from '../keys'
 import { t } from '@shared/i18n'
+import { parseCurl } from '@shared/curl'
 const DocsEditor = lazy(() => import('./Markdown'))
 
 export function Modals() {
@@ -31,6 +32,8 @@ export function Modals() {
   if (!modal) return null
   const ws = workspaces.find((w) => w.id === modal.id)
   switch (modal.kind) {
+    case 'curl':
+      return <CurlModal parentId={modal.id ?? ''} initial={modal.value ?? ''} onClose={close} />
     case 'prompt':
       return <PromptModal title={modal.title ?? ''} initial={modal.value ?? ''} onOk={(v) => { close(); modal.onOk?.(v) }} onClose={close} />
     case 'confirm':
@@ -77,6 +80,67 @@ export function Modals() {
     case 'run':
       return ws ? <RunModal ws={ws} folderId={modal.folderId ?? null} onClose={close} /> : null
   }
+}
+
+/** novo request colando um curl; mostra método e URL (ou o erro) enquanto digita */
+function CurlModal({ parentId, initial, onClose }: { parentId: string; initial: string; onClose: () => void }) {
+  const [v, setV] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  let parsed: { method: string; url: string } | null = null
+  let err = ''
+  if (v.trim()) {
+    try {
+      parsed = parseCurl(v)
+    } catch (e) {
+      err = e instanceof Error ? e.message : String(e)
+    }
+  }
+  const ok = async () => {
+    if (!parsed || busy) return
+    setBusy(true)
+    try {
+      await createRequestFromCurl(parentId, v)
+      onClose()
+    } catch (e) {
+      useStore.getState().showError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title={t('Novo request a partir de cURL')} onClose={onClose} wide>
+      <div className="flex flex-col gap-2">
+        <textarea
+          autoFocus
+          data-curl-input
+          className="field h-48 resize-y font-mono text-[12px]"
+          spellCheck={false}
+          placeholder={"curl -X POST https://api.exemplo.com/itens \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"nome\":\"caneta\"}'"}
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault()
+              void ok()
+            }
+          }}
+        />
+        <div className="flex items-center gap-2 text-[12px]">
+          {parsed ? (
+            <span className="min-w-0 flex-1 truncate font-mono text-dim">
+              <span className="text-accent">{parsed.method}</span> {parsed.url}
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-tpink">{err}</span>
+          )}
+          <span className="text-[10.5px] text-faint">{kl('Ctrl+Enter')}</span>
+          <button className="btn btn-accent" disabled={!parsed || busy} onClick={() => void ok()}>
+            {t('Criar request')}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
 }
 
 function PromptModal({ title, initial, onOk, onClose }: { title: string; initial: string; onOk: (v: string) => void; onClose: () => void }) {

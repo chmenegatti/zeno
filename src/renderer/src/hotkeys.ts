@@ -8,7 +8,7 @@ import { getTheme, themeVars } from '@shared/themes'
 import { findNode } from '@shared/tree'
 import type { UiPrefs } from '@shared/types'
 import { navigate } from './nav'
-import { activeWorkspace, api, createFolderIn, createRequestIn, deleteNode, duplicateNode, undoDelete, useStore } from './state'
+import { activeWorkspace, api, createFolderIn, createRequestIn, deleteNode, duplicateNode, openCurl, undoDelete, useStore } from './state'
 
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 export const UI_FONT = { min: 10, max: 20, def: 13 }
@@ -218,7 +218,23 @@ function onKey(e: KeyboardEvent): void {
   ACTIONS[hk.id]?.()
 }
 
+/** Ctrl+V de um curl fora de campos de texto: abre a janela de novo request com ele */
+function onPaste(e: ClipboardEvent): void {
+  if ((document.activeElement as Element | null)?.closest?.('input, textarea, select, [contenteditable="true"], .cm-editor')) return
+  if (useStore.getState().modal) return
+  const text = e.clipboardData?.getData('text') ?? ''
+  if (!/^\s*curl(\.exe)?\s/i.test(text)) return
+  const { ws, found } = current()
+  if (!ws) return
+  e.preventDefault()
+  openCurl(found?.ancestors.at(-1)?.id ?? ws.id, text.trim())
+}
+
 export function installHotkeys(): () => void {
   window.addEventListener('keydown', onKey)
-  return () => window.removeEventListener('keydown', onKey)
+  document.addEventListener('paste', onPaste)
+  return () => {
+    window.removeEventListener('keydown', onKey)
+    document.removeEventListener('paste', onPaste)
+  }
 }
