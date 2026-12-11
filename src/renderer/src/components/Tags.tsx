@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { buildTag, FIELDS, findRequestRef, FN_NAMES, FN_SPECS, parseArgs, parseTag, TAG_CHOICES, TRIGGERS, type FnName, type ResponseTag, type TagDef } from '@shared/tagdef'
 import { findNode, sortNodes } from '@shared/tree'
-import { dropToken, matchVars, openVarAt, tokenize } from '@shared/vars'
+import { dropToken, matchVars, openTagAt, openVarAt, tokenize } from '@shared/vars'
 import type { PluginArg, PluginInfo, PluginTagInfo, TreeNode, Workspace } from '@shared/types'
 import type { PromptAsk } from '@shared/api'
 import { activeWorkspace, api, useStore } from '../state'
@@ -126,41 +126,46 @@ export function TagEditHost() {
 // ---------- autocomplete nos campos de uma linha ----------
 
 type AcItem = { kind: 'var'; name: string; detail: string; source: string } | { kind: 'tag'; label: string; detail: string; raw: string; edit?: boolean } | { kind: 'other' }
+type AcMode = 'var' | 'tag' | 'all'
 
-/** {{ abre a lista de variáveis; Ctrl+Espaço lista variáveis e tags */
+/** {{ abre a lista de variáveis, {% a de funções; Ctrl+Espaço lista as duas (#208) */
 function useVarAutocomplete(value: string, onChange: (v: string) => void, ref: React.RefObject<HTMLInputElement | null>) {
   const sources = useVarSources()
-  const [st, setSt] = useState<{ start: number; end: number; query: string; explicit: boolean; x: number; y: number; w: number } | null>(null)
+  const [st, setSt] = useState<{ start: number; end: number; query: string; mode: AcMode; x: number; y: number; w: number } | null>(null)
   const [sel, setSel] = useState(0)
   const selRef = useRef(0)
   selRef.current = sel
 
   const items: AcItem[] = useMemo(() => {
     if (!st) return []
-    const vars: AcItem[] = matchVars(varOptions(sources), st.query).map((v) => ({ kind: 'var', ...v }))
-    if (!st.explicit) return vars
+    const vars: AcItem[] = st.mode === 'tag' ? [] : matchVars(varOptions(sources), st.query).map((v) => ({ kind: 'var', ...v }))
+    if (st.mode === 'var') return vars
     const q = st.query.toLowerCase()
     const tags: AcItem[] = allTagChoices().filter((c) => !q || c.keys.some((k) => k.startsWith(q))).map((c) => ({ kind: 'tag', ...c }))
     return [...vars, ...tags, { kind: 'other' }]
   }, [st, sources])
 
   const close = (): void => setSt(null)
-  const check = (el: HTMLInputElement, explicit: boolean): void => {
+  // palavra antes do cursor que não casa com nada (ex.: /echo na URL) não filtra: lista tudo no cursor
+  const matches = (q: string): boolean => !!q && (matchVars(varOptions(sources), q).length > 0 || allTagChoices().some((c) => c.keys.some((k) => k.startsWith(q.toLowerCase()))))
+  /** explicit = Ctrl+Espaço; here = só no cursor, sem usar a palavra de antes (menu do botão direito) */
+  const check = (el: HTMLInputElement, explicit: boolean, here = false): void => {
     const caret = el.selectionStart ?? el.value.length
     const selEnd = el.selectionEnd ?? caret
     const before = el.value.slice(0, caret)
     const open = openVarAt(before)
-    const word = /[A-Za-z_][\w.]*$/.exec(before)
-    if (!open && !explicit) return close()
+    const tag = open ? null : openTagAt(before)
+    const w = here ? null : /[A-Za-z_][\w.]*$/.exec(before)
+    const word = w && matches(w[0]) ? w : null
+    if (!open && !tag && !explicit) return close()
     const r = el.getBoundingClientRect()
+    const at = { x: r.left, y: r.bottom + 2, w: r.width }
     setSel(0)
     // Ctrl+Espaço com texto selecionado: a escolha substitui a seleção
-    if (explicit && selEnd > caret) return setSt({ start: caret, end: selEnd, query: '', explicit, x: r.left, y: r.bottom + 2, w: r.width })
-    setSt(
-      open
-        ? { start: open.start, end: caret, query: open.query, explicit, x: r.left, y: r.bottom + 2, w: r.width }
-        : { start: word ? caret - word[0].length : caret, end: caret, query: word?.[0] ?? '', explicit, x: r.left, y: r.bottom + 2, w: r.width }
-    )
+    if (explicit && selEnd > caret && !open && !tag) return setSt({ start: caret, end: selEnd, query: '', mode: 'all', ...at })
+    if (open) return setSt({ start: open.start, end: caret, query: open.query, mode: explicit ? 'all' : 'var', ...at })
+    if (tag) return setSt({ start: tag.start, end: caret, query: tag.query, mode: 'tag', ...at })
+    setSt({ start: word ? caret - word[0].length : caret, end: caret, query: word?.[0] ?? '', mode: 'all', ...at })
   }
 
   const apply = (it: AcItem): void => {
@@ -168,7 +173,7 @@ function useVarAutocomplete(value: string, onChange: (v: string) => void, ref: R
     const el = ref.current
     // fecha-chaves já digitado depois do cursor entra na troca
     const after = value.slice(st.end)
-    const end = st.end + (after.startsWith('}}') ? 2 : after.startsWith('}') ? 1 : 0)
+    const end = st.end + (after.startsWith('}}') || after.startsWith('%}') ? 2 : after.startsWith('}') ? 1 : 0)
     const put = (text: string): void => {
       onChange(value.slice(0, st.start) + text + value.slice(end))
       const pos = st.start + text.length
@@ -185,54 +190,71 @@ function useVarAutocomplete(value: string, onChange: (v: string) => void, ref: R
   }
 
   const onKey = (e: ReactKeyboardEvent<HTMLInputElement>): boolean => {
-    if (!st || !items.length) return false
+    if (!st) return false
     const n = items.length
-    if (e.key === 'ArrowDown') setSel((selRef.current + 1) % n)
+    if (e.key === 'Escape') close()
+    else if (!n) return false
+    else if (e.key === 'ArrowDown') setSel((selRef.current + 1) % n)
     else if (e.key === 'ArrowUp') setSel((selRef.current - 1 + n) % n)
     else if (e.key === 'Enter' || e.key === 'Tab') apply(items[selRef.current])
-    else if (e.key === 'Escape') close()
     else return false
     e.preventDefault()
     e.stopPropagation()
     return true
   }
 
-  const menu =
-    st && items.length ? (
-      <div className="fixed z-[60] max-h-[260px] min-w-[260px] overflow-y-auto rounded-lg border border-line bg-raised py-1 shadow-xl" style={{ left: st.x, top: st.y, width: Math.max(260, Math.min(st.w, 460)) }}>
+  const head = (text: string): ReactNode => <div className="px-3 pb-0.5 pt-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-faint">{text}</div>
+  const menu = st ? (
+    <div
+      data-suggest
+      className="fixed z-[60] flex max-h-[300px] min-w-[260px] flex-col rounded-lg border border-line bg-raised shadow-xl"
+      style={{ left: st.x, top: st.y, width: Math.max(340, Math.min(st.w, 480)) }}
+      onMouseDown={(e) => e.preventDefault()}
+    >
+      <div className="min-h-0 overflow-y-auto py-1">
+        {items.length === 0 && <div className="px-3 py-1.5 text-[12px] text-faint">{st.query ? t('Nenhuma variável com "{q}"', { q: st.query }) : t('Nenhuma variável neste ambiente')}</div>}
         {items.map((it, i) => (
-          <div
-            key={it.kind === 'var' ? `v:${it.name}` : it.kind === 'tag' ? `t:${it.label}` : 'other'}
-            className={`flex cursor-pointer items-baseline gap-2 px-3 py-1 text-[12px] ${i === sel ? 'bg-tpurple/35 text-ink' : 'text-dim'}`}
-            onMouseDown={(e) => {
-              e.preventDefault()
-              apply(it)
-            }}
-            onMouseEnter={() => setSel(i)}
-          >
-            {it.kind === 'var' ? (
-              <>
-                <span className="font-mono text-tblue">{it.name}</span>
-                <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-faint">{it.detail}</span>
-                <span className="shrink-0 text-[10.5px] text-faint">{it.source}</span>
-              </>
-            ) : it.kind === 'tag' ? (
-              <>
-                <span className="text-tag">ƒ {t(it.label)}</span>
-                <span className="text-[11px] text-faint">{t(it.detail)}</span>
-              </>
-            ) : (
-              <span className="text-tag">ƒ {t('Outra tag…')} <span className="text-[11px] text-faint">{t('abre o editor')}</span></span>
-            )}
+          <div key={it.kind === 'var' ? `v:${it.name}` : it.kind === 'tag' ? `t:${it.label}` : 'other'}>
+            {i === 0 && it.kind === 'var' && head(t('Variáveis'))}
+            {it.kind !== 'var' && (i === 0 || items[i - 1].kind === 'var') && head(t('Funções'))}
+            <div
+              data-item={it.kind === 'var' ? it.name : it.kind === 'tag' ? it.raw : 'other'}
+              className={`flex cursor-pointer items-baseline gap-2 px-3 py-1 text-[12px] ${i === sel ? 'bg-tpurple/35 text-ink' : 'text-dim'}`}
+              onMouseDown={(e) => {
+                e.preventDefault()
+                apply(it)
+              }}
+              onMouseEnter={() => setSel(i)}
+            >
+              {it.kind === 'var' ? (
+                <>
+                  <span className="font-mono text-tblue">{it.name}</span>
+                  <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-faint">{it.detail}</span>
+                  <span className="shrink-0 text-[10.5px] text-faint">{it.source}</span>
+                </>
+              ) : it.kind === 'tag' ? (
+                <>
+                  <span className="text-tag">ƒ {t(it.label)}</span>
+                  <span className="text-[11px] text-faint">{t(it.detail)}</span>
+                </>
+              ) : (
+                <span className="text-tag">ƒ {t('Outra tag…')} <span className="text-[11px] text-faint">{t('abre o editor')}</span></span>
+              )}
+            </div>
           </div>
         ))}
       </div>
-    ) : null
+      <div className="truncate border-t border-line px-3 py-1 text-[10.5px] text-faint">{t('Enter insere · Esc fecha · {{ variáveis · {% funções')}</div>
+    </div>
+  ) : null
 
   return { check, close, onKey, menu }
 }
 
 // ---------- campo com badges ----------
+
+/** evento que o menu do botão direito manda pro campo: abrir as sugestões */
+export const SUGGEST_EVENT = 'zeno:suggest'
 
 interface FieldProps {
   value: string
@@ -258,8 +280,32 @@ export function TemplateInput({ value, onChange, placeholder, className = '', pa
   const ac = useVarAutocomplete(value, onChange, ref)
   const owner = useRef({}).current
   const [over, setOver] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  // "Inserir variável ou função…" do botão direito (#208): abre as sugestões, entrando em edição se preciso
+  const suggest = useRef(false)
+  const openSuggest = useRef<() => void>(() => undefined)
+  openSuggest.current = () => {
+    const el = ref.current
+    if (editing && el) return ac.check(el, true, true)
+    suggest.current = true
+    setEditing(true)
+  }
   useEffect(() => {
-    if (editing) ref.current?.focus()
+    const el = editing || !hasTokens ? ref.current : box.current
+    const on = (): void => openSuggest.current()
+    el?.addEventListener(SUGGEST_EVENT, on)
+    return () => el?.removeEventListener(SUGGEST_EVENT, on)
+  }, [editing, hasTokens])
+  useEffect(() => {
+    if (!editing) return
+    const el = ref.current
+    el?.focus()
+    if (el && suggest.current) {
+      suggest.current = false
+      el.setSelectionRange(el.value.length, el.value.length)
+      ac.check(el, true, true)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing])
 
   if (editing || !hasTokens) {
@@ -271,7 +317,8 @@ export function TemplateInput({ value, onChange, placeholder, className = '', pa
           type={password ? 'password' : 'text'}
           placeholder={placeholder}
           value={value}
-          title={title}
+          title={title ?? t('{{ ou Ctrl+Espaço sugere variáveis e funções')}
+          data-template
           onChange={(e) => {
             onChange(e.target.value)
             ac.check(e.target, false)
@@ -321,7 +368,9 @@ export function TemplateInput({ value, onChange, placeholder, className = '', pa
   }
   return (
     <div
+      ref={box}
       tabIndex={0}
+      data-template
       className={`field flex min-w-0 flex-1 cursor-text items-center gap-0.5 overflow-hidden whitespace-nowrap font-mono ${over ? 'ring-1 ring-tblue/60' : ''} ${className}`}
       onClick={() => setEditing(true)}
       // clicar num badge também foca o campo; aí o clique é do badge, não edição
@@ -341,7 +390,7 @@ export function TemplateInput({ value, onChange, placeholder, className = '', pa
         varDrag.cur = null
         onChange(dropToken(value, dropPos(e), d.raw, d.from?.owner === owner ? d.from.start : undefined))
       }}
-      title={title ?? t('Clique pra editar · clique num badge pra mudar · {{ ou Ctrl+Espaço sugere variáveis e tags')}
+      title={title ?? t('Clique pra editar · clique num badge pra mudar · {{ ou Ctrl+Espaço sugere variáveis e funções')}
     >
       {tokens.map((tok, i) =>
         tok.t === 'text' ? (

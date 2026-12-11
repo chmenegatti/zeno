@@ -6,7 +6,7 @@ import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { tags as hl } from '@lezer/highlight'
 import { search } from '@codemirror/search'
 import { autocompletion, startCompletion, type Completion, type CompletionContext, type CompletionResult, type CompletionSource } from '@codemirror/autocomplete'
-import { matchVars, openVarAt, rootName } from '@shared/vars'
+import { matchVars, openTagAt, openVarAt, rootName } from '@shared/vars'
 import { TAG_CHOICES } from '@shared/tagdef'
 import { useMemo, useRef } from 'react'
 import { getLang, t } from '@shared/i18n'
@@ -139,7 +139,10 @@ function tagExtension(tags: { current: TagSupport | undefined }) {
     label: t(c.label),
     detail: t(c.detail),
     type: 'function',
+    section: { name: t('Funções'), rank: 2 },
     apply: (view, _c, from, to) => {
+      // {% digitado: o %} (ou } do fecha-chaves) que já estiver depois entra na troca
+      to += view.state.sliceDoc(to, to + 2) === '%}' ? 2 : view.state.sliceDoc(to, to + 1) === '}' ? 1 : 0
       view.dispatch({ changes: { from, to, insert: c.raw }, selection: { anchor: from + c.raw.length } })
       if (!c.edit) return
       // tag recém-inserida: salvar troca, cancelar remove (não deixa tag sem request no texto)
@@ -153,6 +156,7 @@ function tagExtension(tags: { current: TagSupport | undefined }) {
     label: v.name,
     detail: `${v.detail}  · ${v.source}`,
     type: 'variable',
+    section: { name: t('Variáveis'), rank: 1 },
     apply: (view, _c, from, to) => {
       // fecha-chaves automático pode ter deixado "}}" depois do cursor
       const end = view.state.sliceDoc(to, to + 2) === '}}' ? to + 2 : view.state.sliceDoc(to, to + 1) === '}' ? to + 1 : to
@@ -164,6 +168,7 @@ function tagExtension(tags: { current: TagSupport | undefined }) {
     label: t('Outra tag…'),
     detail: t('abre o editor'),
     type: 'function',
+    section: { name: t('Funções'), rank: 2 },
     apply: (view, _c, from, to) => tags.current?.edit('', (next) => view.dispatch({ changes: { from, to, insert: next } }))
   }
   const source = (ctx: CompletionContext) => {
@@ -175,13 +180,25 @@ function tagExtension(tags: { current: TagSupport | undefined }) {
       const options = matchVars(vars.list(), open.query).map(varOption)
       return options.length ? { from: line.from + open.start, options, filter: false } : null
     }
+    // {% aberto: só funções (#208)
+    const tag = open ? null : openTagAt(line.text.slice(0, ctx.pos - line.from))
+    if (tag) {
+      const q = tag.query.toLowerCase()
+      const options = [...choicesNow().filter((c) => !q || c.keys.some((k) => k.startsWith(q))).map(tagOption), otherTag]
+      return { from: line.from + tag.start, options, filter: false }
+    }
     const word = ctx.matchBefore(/[A-Za-z_][\w.]*/)
     if (ctx.explicit) {
       // Ctrl+Espaço: variáveis e tags, filtrando pela palavra antes do cursor
-      const q = word?.text ?? ''
-      const from = word?.from ?? ctx.pos
-      const vs = vars ? matchVars(vars.list(), q).map(varOption) : []
-      const ts = choicesNow().filter((c) => !q || c.keys.some((k) => k.startsWith(q.toLowerCase()))).map(tagOption)
+      const pick = (q: string) => ({
+        vs: vars ? matchVars(vars.list(), q).map(varOption) : [],
+        ts: choicesNow().filter((c) => !q || c.keys.some((k) => k.startsWith(q.toLowerCase()))).map(tagOption)
+      })
+      let q = word?.text ?? ''
+      let { vs, ts } = pick(q)
+      // palavra que não casa com nada não filtra: lista tudo no cursor
+      if (q && !vs.length && !ts.length) ({ vs, ts } = pick((q = '')))
+      const from = q ? word!.from : ctx.pos
       return { from, options: [...vs, ...ts, otherTag], filter: false }
     }
     if (!word || word.to - word.from < 3) return null
@@ -198,7 +215,9 @@ function tagExtension(tags: { current: TagSupport | undefined }) {
     }
     return null
   }
-  return [plugin, insert, autocompletion({ override: [source, langSource], icons: false })]
+  // marca o editor pro menu do botão direito oferecer "Inserir variável ou função…" (#208)
+  const mark = EditorView.contentAttributes.of({ 'data-template': '' })
+  return [plugin, insert, mark, autocompletion({ override: [source, langSource], icons: false })]
 }
 
 // textos do CodeMirror em pt-BR (busca, dobra, autocomplete); em inglês valem os padrões do CodeMirror
@@ -240,6 +259,7 @@ const theme = [
       '.cm-tooltip': { backgroundColor: 'var(--color-raised)', border: '1px solid var(--color-line)' },
       '.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px' },
       '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'color-mix(in srgb, var(--color-tpurple) 35%, transparent)', color: 'var(--color-ink)' },
+      '.cm-tooltip-autocomplete completion-section': { display: 'list-item', padding: '6px 10px 2px', borderBottom: 'none', color: 'var(--color-faint)', fontFamily: 'var(--font-sans, inherit)', fontSize: '10.5px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.04em', opacity: '1' },
       '.cm-completionDetail': { color: 'var(--color-faint)', fontStyle: 'normal', marginLeft: '10px' },
       // busca (Ctrl+F)
       '.cm-panels': { backgroundColor: 'var(--color-raised)', color: 'var(--color-ink)', borderColor: 'var(--color-line)' },

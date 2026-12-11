@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { EditorView } from '@uiw/react-codemirror'
 import { redo, selectAll, undo } from '@codemirror/commands'
+import { startCompletion } from '@codemirror/autocomplete'
+import { SUGGEST_EVENT } from './Tags'
 import { t } from '@shared/i18n'
 import { api } from '../state'
 import { kl } from '../keys'
@@ -13,7 +15,7 @@ import { useEscape } from '../escape'
  */
 
 type Field = HTMLInputElement | HTMLTextAreaElement
-type Act = 'cut' | 'copy' | 'paste' | 'all' | 'undo' | 'redo'
+type Act = 'cut' | 'copy' | 'paste' | 'all' | 'undo' | 'redo' | 'suggest'
 type Target = { kind: 'field'; el: Field } | { kind: 'cm'; view: EditorView } | { kind: 'text'; el: Element }
 interface Menu {
   x: number
@@ -22,6 +24,8 @@ interface Menu {
   editable: boolean
   selected: string
   secret: boolean
+  /** campo com {{ variáveis }}: oferece abrir as sugestões (#208) */
+  suggest?: Element
 }
 
 // tipos de <input> que guardam texto (checkbox, range, cor… ficam de fora)
@@ -45,13 +49,19 @@ export function menuTarget(node: EventTarget | null): Omit<Menu, 'x' | 'y'> | nu
     const view = EditorView.findFromDOM(cm as HTMLElement)
     if (view) {
       const { from, to } = view.state.selection.main
-      return { target: { kind: 'cm', view }, editable: !view.state.readOnly && view.contentDOM.isContentEditable, selected: view.state.sliceDoc(from, to), secret: false }
+      const editable = !view.state.readOnly && view.contentDOM.isContentEditable
+      const suggest = editable && view.contentDOM.hasAttribute('data-template') ? view.contentDOM : undefined
+      return { target: { kind: 'cm', view }, editable, selected: view.state.sliceDoc(from, to), secret: false, suggest }
     }
   }
   const f = el.closest('input, textarea') as Field | null
   if (f && (f instanceof HTMLTextAreaElement || TEXT_INPUT.has(f.type))) {
-    return { target: { kind: 'field', el: f }, editable: !f.readOnly && !f.disabled, selected: fieldSelection(f), secret: f.type === 'password' }
+    const editable = !f.readOnly && !f.disabled
+    return { target: { kind: 'field', el: f }, editable, selected: fieldSelection(f), secret: f.type === 'password', suggest: editable && f.hasAttribute('data-template') ? f : undefined }
   }
+  // campo com badges (fora de edição): só a sugestão
+  const tpl = el.closest('div[data-template]')
+  if (tpl) return { target: { kind: 'text', el: tpl }, editable: false, selected: '', secret: false, suggest: tpl }
   const selected = window.getSelection()?.toString() ?? ''
   const md = el.closest('.md')
   if (selected || md) return { target: { kind: 'text', el: md ?? el }, editable: false, selected, secret: false }
@@ -69,6 +79,13 @@ function insert(el: Field, text: string): void {
 
 async function run(m: Menu, act: Act): Promise<void> {
   const tg = m.target
+  if (act === 'suggest') {
+    if (tg.kind === 'cm') return void (tg.view.focus(), startCompletion(tg.view))
+    // o clique direito pode ter posto o campo em edição (o div de badges vira input)
+    const el = m.suggest?.isConnected ? m.suggest : (document.activeElement?.closest('[data-template]') ?? null)
+    el?.dispatchEvent(new Event(SUGGEST_EVENT))
+    return
+  }
   if (act === 'copy' || act === 'cut') {
     await api.copyText(m.selected)
     if (act === 'copy') return
@@ -136,6 +153,8 @@ export function TextMenu() {
   const ed = menu.editable
   const items = (
     [
+      !!menu.suggest && [t('Inserir variável ou função…'), 'suggest', 'Ctrl+Space', true],
+      !!menu.suggest && null,
       ed && [t('Desfazer'), 'undo', 'Ctrl+Z', true],
       ed && [t('Refazer'), 'redo', 'Ctrl+Shift+Z', true],
       ed && null,

@@ -95,6 +95,12 @@ export function openVarAt(before: string): { start: number; query: string } | nu
   return m ? { start: m.index, query: m[1] } : null
 }
 
+/** {% aberto antes do cursor (#208): sugere funções; query = o que já foi digitado do nome */
+export function openTagAt(before: string): { start: number; query: string } | null {
+  const m = /\{%\s*(\w*)$/.exec(before)
+  return m ? { start: m.index, query: m[1] } : null
+}
+
 /** variáveis que casam com o digitado: começo do nome primeiro, depois contém */
 export function matchVars<T extends { name: string }>(vars: Iterable<T>, query: string, limit = 50): T[] {
   const q = query.toLowerCase().replace(/^_\./, '')
