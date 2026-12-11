@@ -7,6 +7,7 @@ import { countTree, walk } from '@shared/tree'
 import type { GitStatus, RequestDoc, Workspace, WsMeta } from '@shared/types'
 import { api, useStore } from '../state'
 import { kl } from '../keys'
+import { useEscape } from '../escape'
 import { Select } from './Select'
 import { MethodBadge, Segmented } from './ui'
 import { ExportDialog } from './ExportWorkspaces'
@@ -64,6 +65,15 @@ export function WorkspacesModal({ onClose }: { onClose: () => void }) {
   const [status, setStatus] = useState<Record<string, Status>>({})
   const [drag, setDrag] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string[] | null>(null)
+  // Esc: menu, confirmação, pergunta e renomear antes; depois limpa a busca; por último fecha (exportar tem camada própria)
+  useEscape(() => {
+    if (menu) setMenu(null)
+    else if (confirm) setConfirm(null)
+    else if (ask) setAsk(null)
+    else if (renaming) setRenaming(null)
+    else if (q) setQ('')
+    else onClose()
+  })
   // GitHub: quando cada um foi enviado/baixado e se mudou desde então
   const [gh, setGh] = useState<Record<string, { at: number; commit: string; changed: boolean }>>({})
   useEffect(() => {
@@ -234,13 +244,6 @@ export function WorkspacesModal({ onClose }: { onClose: () => void }) {
   const onKey = (e: React.KeyboardEvent): void => {
     const el = e.target as HTMLElement
     const inText = el.tagName === 'INPUT' || el.tagName === 'TEXTAREA'
-    if (e.key === 'Escape') {
-      if (menu || confirm || ask || renaming || exporting) return
-      if (q) setQ('')
-      else onClose()
-      e.preventDefault()
-      return
-    }
     if (inText && el !== search.current) return
     const cur = visible[focus]
     const move = (d: number): void => {

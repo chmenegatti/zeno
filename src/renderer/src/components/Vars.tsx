@@ -8,6 +8,7 @@ import { TemplateInput } from './Tags'
 import type { VarSupport } from './CodeEditor'
 import { api, activeEnvId, activeRequest, activeWorkspace, saveEnvironment, saveFolder, useStore } from '../state'
 import { Select } from './Select'
+import { useEscape } from '../escape'
 import { t } from '@shared/i18n'
 
 /** abre o popover de edição ancorado no elemento */
@@ -287,16 +288,14 @@ export function VarPopover() {
     setPos({ x: Math.max(8, Math.min(edit.x, window.innerWidth - w - 8)), y: edit.y + h > window.innerHeight - 8 ? Math.max(8, edit.y - h - 30) : edit.y })
   }, [edit])
 
+  useEscape(() => useStore.setState({ varEdit: null }), !!edit)
   useEffect(() => {
     if (!edit) return
     // a lista do Select abre num portal fora do popover: clicar nela não fecha
     const onDown = (e: MouseEvent) => box.current && !box.current.contains(e.target as Node) && !(e.target as Element).closest?.('[role=listbox]') && useStore.setState({ varEdit: null })
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && useStore.setState({ varEdit: null })
     window.addEventListener('mousedown', onDown)
-    window.addEventListener('keydown', onKey)
     return () => {
       window.removeEventListener('mousedown', onDown)
-      window.removeEventListener('keydown', onKey)
     }
   }, [edit])
 

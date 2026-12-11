@@ -4,6 +4,7 @@ import { redo, selectAll, undo } from '@codemirror/commands'
 import { t } from '@shared/i18n'
 import { api } from '../state'
 import { kl } from '../keys'
+import { useEscape } from '../escape'
 
 /**
  * Menu de texto no botão direito (#189): recortar, copiar, colar, selecionar tudo (e desfazer/refazer
@@ -96,6 +97,7 @@ export function TextMenu() {
   const [menu, setMenu] = useState<Menu | null>(null)
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState({ left: 0, top: 0 })
+  useEscape(() => setMenu(null), !!menu)
 
   useEffect(() => {
     const open = (e: MouseEvent) => {
@@ -107,17 +109,14 @@ export function TextMenu() {
     }
     const close = () => setMenu(null)
     const down = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && close()
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && close()
     document.addEventListener('contextmenu', open)
     document.addEventListener('mousedown', down, true)
-    document.addEventListener('keydown', key, true)
     window.addEventListener('blur', close)
     window.addEventListener('resize', close)
     document.addEventListener('scroll', close, true)
     return () => {
       document.removeEventListener('contextmenu', open)
       document.removeEventListener('mousedown', down, true)
-      document.removeEventListener('keydown', key, true)
       window.removeEventListener('blur', close)
       window.removeEventListener('resize', close)
       document.removeEventListener('scroll', close, true)

@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import type { ExportFormat } from '@shared/api'
 import { api, useStore } from '../state'
+import { useEscape } from '../escape'
 import { t, tk } from '@shared/i18n'
 
 const FORMATS: { id: ExportFormat; label: string; hint: string }[] = [
@@ -21,6 +22,7 @@ function size(n: number): string {
 export function ExportDialog({ ids, onClose }: { ids: string[]; onClose: () => void }) {
   const workspaces = useStore((s) => s.workspaces)
   const { run, notify } = useStore.getState()
+  useEscape(onClose)
   const [format, setFormat] = useState<ExportFormat>('insomnia')
   const [secrets, setSecrets] = useState(false)
   const [prev, setPrev] = useState<Preview | null | undefined>(undefined)
@@ -53,7 +55,7 @@ export function ExportDialog({ ids, onClose }: { ids: string[]; onClose: () => v
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onMouseDown={onClose} onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onClose())}>
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40" onMouseDown={onClose}>
       <div className="flex w-[min(540px,94vw)] flex-col gap-3 rounded-xl border border-line bg-panel p-4 shadow-2xl" role="dialog" aria-label={t('Exportar')} onMouseDown={(e) => e.stopPropagation()}>
         <span className="font-semibold">{names.length === 1 ? t('Exportar "{name}"', { name: names[0] }) : t('Exportar {n} workspaces', { n: names.length })}</span>
         <div className="flex flex-col gap-1.5">

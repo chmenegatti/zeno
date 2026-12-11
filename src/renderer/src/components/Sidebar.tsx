@@ -20,6 +20,7 @@ import { Chevron, FolderIcon, MethodBadge } from './ui'
 import { EnvVarList } from './Vars'
 import { Select } from './Select'
 import { kl } from '../keys'
+import { useEscape } from '../escape'
 import { t } from '@shared/i18n'
 
 const EXPANDED_KEY = 'zeno:expanded'
@@ -47,6 +48,7 @@ export function Sidebar() {
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Set<string>>(loadExpanded)
   const [menu, setMenu] = useState<Menu | null>(null)
+  useEscape(() => setMenu(null), !!menu)
   const [renaming, setRenaming] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ id: string; over?: string; pos?: DropPos } | null>(null)
 
@@ -192,7 +194,7 @@ export function Sidebar() {
       <EnvPicker ws={ws} />
       <EnvVarList ws={ws} />
       <div className="flex items-center gap-1.5 px-2 pb-2">
-        <input className="field min-w-0 flex-1" data-hk="search" placeholder={t('Filtrar  ({key})', { key: kl('Ctrl+Shift+F') })} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && setQuery('')} />
+        <input className="field min-w-0 flex-1" data-hk="search" placeholder={t('Filtrar  ({key})', { key: kl('Ctrl+Shift+F') })} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => e.key === 'Escape' && query && (e.preventDefault(), setQuery(''))} />
         <button className="btn px-2" title={t('Novo request ({key})', { key: kl('Ctrl+N') })} onClick={() => createRequestIn(ws.id)}>＋</button>
         <button className="btn px-2" title={t('Nova pasta ({key})', { key: kl('Ctrl+Shift+N') })} onClick={() => createFolderIn(ws.id)}>▤</button>
       </div>

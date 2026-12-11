@@ -8,7 +8,8 @@ import { getTheme, themeVars } from '@shared/themes'
 import { findNode } from '@shared/tree'
 import type { UiPrefs } from '@shared/types'
 import { navigate } from './nav'
-import { activeWorkspace, api, createFolderIn, createRequestIn, deleteNode, duplicateNode, openCurl, undoDelete, useStore } from './state'
+import { escapeTop } from './escape'
+import { activeRequest, activeWorkspace, api, createFolderIn, createRequestIn, deleteNode, duplicateNode, openCurl, undoDelete, useStore } from './state'
 
 export const ZOOM_STEPS = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
 export const UI_FONT = { min: 10, max: 20, def: 13 }
@@ -203,6 +204,7 @@ export const recording = { on: false }
 function onKey(e: KeyboardEvent): void {
   if (recording.on) return
   const s = useStore.getState()
+  if (e.key === 'Escape') return onEscape(e)
   const el = e.target as HTMLElement | null
   const inEditor = !!el?.closest('.cm-editor')
   const allowed = (hk: HotkeyDef): boolean =>
@@ -216,6 +218,17 @@ function onKey(e: KeyboardEvent): void {
   if (!hk) return
   e.preventDefault()
   ACTIONS[hk.id]?.()
+}
+
+/** Esc (#207): fecha a camada de cima; sem nenhuma, cancela o envio do request aberto */
+function onEscape(e: KeyboardEvent): void {
+  if (escapeTop(e) || e.defaultPrevented) return
+  const s = useStore.getState()
+  const cur = activeRequest(s)
+  if (cur && s.sending[cur.req.id]) {
+    e.preventDefault()
+    void api.cancel(cur.req.id)
+  }
 }
 
 /** Ctrl+V de um curl fora de campos de texto: abre a janela de novo request com ele */
