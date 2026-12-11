@@ -154,8 +154,14 @@ const en: Record<string, string> = {
   'clique pra editar': 'click to edit',
   'Outra tag…': 'Other tag…',
   'abre o editor': 'opens the editor',
-  'Clique pra editar · clique num badge pra mudar · {{ ou Ctrl+Espaço sugere variáveis e tags':
-    'Click to edit · click a badge to change it · {{ or Ctrl+Space suggests variables and tags',
+  'Clique pra editar · clique num badge pra mudar · {{ ou Ctrl+Espaço sugere variáveis e funções':
+    'Click to edit · click a badge to change it · {{ or Ctrl+Space suggests variables and functions',
+  '{{ ou Ctrl+Espaço sugere variáveis e funções': '{{ or Ctrl+Space suggests variables and functions',
+  'Funções': 'Functions',
+  'Nenhuma variável com "{q}"': 'No variable matching "{q}"',
+  'Nenhuma variável neste ambiente': 'No variables in this environment',
+  'Enter insere · Esc fecha · {{ variáveis · {% funções': 'Enter inserts · Esc closes · {{ variables · {% functions',
+  'Inserir variável ou função…': 'Insert variable or function…',
   'Resposta (valor de outro request)': 'Response (value from another request)',
   'Data e hora atual (ISO)': 'Current date and time (ISO)',
   'Sem argumentos.': 'No arguments.',

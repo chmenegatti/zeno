@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useEscape } from '../escape'
 
 export const METHOD_COLOR: Record<string, string> = {
   GET: 'text-tgreen',
@@ -37,6 +38,7 @@ export function Count({ n }: { n: number }) {
 }
 
 export function Modal({ title, children, onClose, wide }: { title: string; children: ReactNode; onClose: () => void; wide?: boolean }) {
+  useEscape(onClose)
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className={`flex max-h-[86vh] flex-col rounded-xl border border-line bg-panel shadow-2xl ${wide ? 'w-[min(960px,92vw)]' : 'w-[min(520px,92vw)]'}`}>

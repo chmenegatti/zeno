@@ -57,6 +57,17 @@ func (a *App) importPreview(source any) (any, error) {
 				return nil, err
 			}
 			res, label = importers.Convert(docs, importers.SkipsTLS(dir)), dir
+		case "insomniaDir":
+			// pasta do Insomnia escolhida à mão (snap: o portal libera só a pasta escolhida)
+			dir, err := a.pickInsomniaDir()
+			if err != nil || dir == "" {
+				return nil, err
+			}
+			docs, err := importers.ReadNedbDir(dir)
+			if err != nil {
+				return nil, err
+			}
+			res, label = importers.Convert(docs, importers.SkipsTLS(dir)), dir
 		case "file":
 			files, err := runtime.OpenMultipleFilesDialog(a.ctx, runtime.OpenDialogOptions{
 				Title: i18n.T("Importar (Insomnia, OpenAPI/Swagger, Postman, WSDL)"),
@@ -143,4 +154,18 @@ func (a *App) importRun(ids []string, protect bool) (any, error) {
 		}
 	}
 	return a.store.Load(), nil
+}
+
+// pickInsomniaDir: seletor de pasta começando na do Insomnia; no snap, pelo portal do sistema
+func (a *App) pickInsomniaDir() (string, error) {
+	title := i18n.T("Escolha a pasta de dados do Insomnia")
+	start := importers.Dir()
+	if os.Getenv("SNAP") != "" || os.Getenv("ZENO_PORTAL") != "" {
+		return pickFolderPortal(title, start)
+	}
+	opts := runtime.OpenDialogOptions{Title: title, ShowHiddenFiles: true}
+	if st, err := os.Stat(start); err == nil && st.IsDir() {
+		opts.DefaultDirectory = start
+	}
+	return runtime.OpenDirectoryDialog(a.ctx, opts)
 }

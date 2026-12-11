@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { bindings, HOTKEYS } from '@shared/hotkeys'
 import { indexRequests, norm, scoreFields, searchRequests } from '@shared/palette'
-import { activeWorkspace, useStore } from '../state'
+import { activeWorkspace, openCurl, useStore } from '../state'
+import { findNode } from '@shared/tree'
 import { runAction, setUi } from '../hotkeys'
 import { nav } from '../nav'
 import { DEFAULT_THEME, THEMES } from '@shared/themes'
@@ -37,6 +38,8 @@ function useCommands(): Command[] {
     out.push({ id: 'github', label: t('GitHub: salvar ou baixar coleções'), hint: t('repositório privado'), run: () => openModal({ kind: 'github' }) })
     out.push({ id: 'plugins', label: 'Plugins', hint: t('ligar, desligar, recarregar'), run: () => openModal({ kind: 'plugins' }) })
     if (ws) {
+      const curId = app.activeRequestId ? findNode(ws, app.activeRequestId) : null
+      out.push({ id: 'curl', label: t('Novo request a partir de cURL'), hint: t('ou Ctrl+V de um curl fora dos campos'), run: () => openCurl(curId?.ancestors.at(-1)?.id ?? ws.id) })
       out.push({ id: 'run', label: t('Rodar workspace'), run: () => openModal({ kind: 'run', id: ws.id }) })
       out.push({ id: 'git', label: 'Git', run: () => openModal({ kind: 'git', id: ws.id }) })
       const envs = ws.environments.filter((e) => e.parentId !== null)

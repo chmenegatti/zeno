@@ -36,6 +36,8 @@ type Hooks struct {
 	Emit func(name string, data ...any)
 	// Ask: {% prompt %}; ok=false = cancelou
 	Ask func(tags.Prompt) (string, bool)
+	// SkipRequest: motivo para ignorar um passo da coleção antes dos scripts e do envio.
+	SkipRequest func(url string) string
 }
 
 // Engine: envio com o store, cookies e cofre do app
@@ -222,6 +224,16 @@ func (e *Engine) ExecuteWith(ws, req *Doc, envID string, depth int, extraVars *D
 	}
 	if extraVars != nil && extraVars.Len() > 0 {
 		openAnc = append(append([]*Doc{}, openAnc...), pseudoFolder("_data", extraVars))
+	}
+
+	if skip := e.Hooks.SkipRequest; depth == 0 && skip != nil {
+		u := openReq.Str("url")
+		if strings.Contains(u, "{{") {
+			u = vars.Render(u, vars.BuildVars(openWS, envID, openAnc))
+		}
+		if reason := skip(u); reason != "" {
+			return doc.New("skipped", reason), nil
+		}
 	}
 
 	// ---------- scripts: pastas de fora pra dentro, depois o request ----------
