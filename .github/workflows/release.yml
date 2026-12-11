@@ -43,7 +43,7 @@ jobs:
           pip install --user "git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node"
           export PATH="$HOME/.local/bin:$PATH"
           sh packaging/flatpak/update-sources.sh
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak-sources
           path: |
@@ -92,7 +92,7 @@ jobs:
           [ "$GITHUB_REF_TYPE" = tag ] || v=$(python3 -c "import json;print(json.load(open('package.json'))['version'])")
           flatpak build-bundle --runtime-repo=https://dl.flathub.org/repo/flathub.flatpakrepo repo "Zeno-$v-x86_64.flatpak" com.cesarmenegatti.Zeno
           ls -la Zeno-*.flatpak
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak-bundle
           path: Zeno-*.flatpak
