@@ -310,7 +310,7 @@ zeno run ./api-workspace --data users.csv --var token=$API_TOKEN   # folder with
 | `--bail` | stop at the first failing request |
 | `--data-dir <dir>` | Zeno data folder |
 
-Exits with `0` if everything passed, `1` if any request or test failed and `2` on a usage error. In the CLI, what scripts write to environments only lasts for the run: the YAML files don't change. `zeno run` uses the keychain to decrypt secrets; without a keychain (e.g. in CI), pass them with `--var`.
+Exits with `0` if everything passed, `1` if any request or test failed and `2` on a usage error. WebSocket and gRPC requests are marked as skipped in the CLI and JUnit output. They do not trigger `--bail` or change the exit code. In the CLI, what scripts write to environments only lasts for the run: the YAML files don't change. `zeno run` uses the keychain to decrypt secrets; without a keychain (e.g. in CI), pass them with `--var`.
 
 In CI, use **`zeno-cli`**: a command-line-only binary with no UI, shipped with every release (`Zeno-*-linux-cli.tar.gz`, `Zeno-*-macos-cli.zip`; on Windows it's in the portable `.zip`) or via `go install github.com/chmenegatti/zeno/wails/cmd/zeno-cli@latest`.
 

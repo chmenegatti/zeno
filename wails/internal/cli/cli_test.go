@@ -153,6 +153,38 @@ func TestCodigosDeSaidaEJUnit(t *testing.T) {
 	}
 }
 
+func TestRunPulaWebSocketEGRPC(t *testing.T) {
+	f := setup(t,
+		doc.New("name", "ws", "url", "ws://localhost", "scripts", doc.New("pre", "throw Error('não executar')")),
+		doc.New("name", "wss", "url", "WSS://localhost"),
+		doc.New("name", "grpc", "url", "grpc://localhost"),
+		doc.New("name", "grpcs", "url", "{{ stream_url }}"),
+		doc.New("name", "items", "url", "{{ base_url }}/items", "assertions", []any{a("status", "eq", "{{ expected }}", "")}),
+	)
+	for _, tc := range []struct {
+		expected string
+		code     int
+	}{{"200", 0}, {"201", 1}} {
+		c := &capture{}
+		junit := filepath.Join(t.TempDir(), "results.xml")
+		if code := Run([]string{"run", "Loja", "--data-dir", f.dir, "--bail", "--junit", junit,
+			"--var", "stream_url=grpcs://localhost", "--var", "expected=" + tc.expected}, fakeKey{}, c.out(), false); code != tc.code {
+			t.Fatalf("saída %d, esperava %d:\n%s", code, tc.code, c.text())
+		}
+		if strings.Count(c.text(), "WebSocket/gRPC") != 4 || !strings.Contains(c.text(), "4 ignorado(s)") {
+			t.Fatalf("saída:\n%s", c.text())
+		}
+		b, err := os.ReadFile(junit)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Count(string(b), "<skipped ") != 4 || !strings.Contains(string(b), `skipped="4"`) ||
+			strings.Count(string(b), "<failure ") != tc.code {
+			t.Errorf("JUnit:\n%s", b)
+		}
+	}
+}
+
 func TestRodaDaPastaSemGravar(t *testing.T) {
 	f := setup(t,
 		doc.New("name", "login", "method", "POST", "url", "{{ base_url }}/login", "scripts", doc.New("post", "zeno.environment.set('token', zeno.response.json().token)")),
