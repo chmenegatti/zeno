@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState } from 'react'
 import { newId } from '@shared/tree'
 import type { Environment, Folder, ImportPreview, Workspace } from '@shared/types'
 import { findNode } from '@shared/tree'
-import { activeWorkspace, api, deleteEnvironment, saveEnvironment, saveFolder, useStore } from '../state'
+import { activeWorkspace, api, createRequestFromCurl, deleteEnvironment, saveEnvironment, saveFolder, useStore } from '../state'
 import { CodeEditor } from './CodeEditor'
 import { KeyValueTable } from './KeyValueTable'
 import { AuthEditor } from './RequestPane'
@@ -22,6 +22,7 @@ import { LockIcon, useVaultStatus } from './Secret'
 import { Modal } from './ui'
 import { kl } from '../keys'
 import { t } from '@shared/i18n'
+import { parseCurl } from '@shared/curl'
 const DocsEditor = lazy(() => import('./Markdown'))
 
 export function Modals() {
@@ -31,6 +32,8 @@ export function Modals() {
   if (!modal) return null
   const ws = workspaces.find((w) => w.id === modal.id)
   switch (modal.kind) {
+    case 'curl':
+      return <CurlModal parentId={modal.id ?? ''} initial={modal.value ?? ''} onClose={close} />
     case 'prompt':
       return <PromptModal title={modal.title ?? ''} initial={modal.value ?? ''} onOk={(v) => { close(); modal.onOk?.(v) }} onClose={close} />
     case 'confirm':
@@ -79,6 +82,67 @@ export function Modals() {
   }
 }
 
+/** novo request colando um curl; mostra método e URL (ou o erro) enquanto digita */
+function CurlModal({ parentId, initial, onClose }: { parentId: string; initial: string; onClose: () => void }) {
+  const [v, setV] = useState(initial)
+  const [busy, setBusy] = useState(false)
+  let parsed: { method: string; url: string } | null = null
+  let err = ''
+  if (v.trim()) {
+    try {
+      parsed = parseCurl(v)
+    } catch (e) {
+      err = e instanceof Error ? e.message : String(e)
+    }
+  }
+  const ok = async () => {
+    if (!parsed || busy) return
+    setBusy(true)
+    try {
+      await createRequestFromCurl(parentId, v)
+      onClose()
+    } catch (e) {
+      useStore.getState().showError(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Modal title={t('Novo request a partir de cURL')} onClose={onClose} wide>
+      <div className="flex flex-col gap-2">
+        <textarea
+          autoFocus
+          data-curl-input
+          className="field h-48 resize-y font-mono text-[12px]"
+          spellCheck={false}
+          placeholder={"curl -X POST https://api.exemplo.com/itens \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"nome\":\"caneta\"}'"}
+          value={v}
+          onChange={(e) => setV(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              e.preventDefault()
+              void ok()
+            }
+          }}
+        />
+        <div className="flex items-center gap-2 text-[12px]">
+          {parsed ? (
+            <span className="min-w-0 flex-1 truncate font-mono text-dim">
+              <span className="text-accent">{parsed.method}</span> {parsed.url}
+            </span>
+          ) : (
+            <span className="min-w-0 flex-1 truncate text-tpink">{err}</span>
+          )}
+          <span className="text-[10.5px] text-faint">{kl('Ctrl+Enter')}</span>
+          <button className="btn btn-accent" disabled={!parsed || busy} onClick={() => void ok()}>
+            {t('Criar request')}
+          </button>
+        </div>
+      </div>
+    </Modal>
+  )
+}
+
 function PromptModal({ title, initial, onOk, onClose }: { title: string; initial: string; onOk: (v: string) => void; onClose: () => void }) {
   const [v, setV] = useState(initial)
   return (
@@ -96,7 +160,9 @@ function PromptModal({ title, initial, onOk, onClose }: { title: string; initial
 function EnvModal({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
   const base = ws.environments.find((e) => e.parentId === null)
   const subs = ws.environments.filter((e) => e.parentId !== null)
-  const [selId, setSelId] = useState<string | undefined>(base?.id ?? subs[0]?.id)
+  // abre no ambiente ativo (#206); sem ativo, no Base
+  const active = useStore((s) => s.app.activeEnv[ws.id])
+  const [selId, setSelId] = useState<string | undefined>(() => (active && ws.environments.some((e) => e.id === active) ? active : (base?.id ?? subs[0]?.id)))
   const env = ws.environments.find((e) => e.id === selId)
 
   const addSub = async () => {
@@ -127,7 +193,7 @@ function EnvModal({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
 
 function EnvItem({ env, active, onClick, label }: { env: Environment; active: boolean; onClick: () => void; label?: string }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left ${active ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}>
+    <button onClick={onClick} data-env={env.id} aria-current={active || undefined} className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left ${active ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}>
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: env.color ?? 'var(--color-faint)' }} />
       <span className="truncate">{label ?? env.name}</span>
     </button>
@@ -421,7 +487,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
 
   const [url, setUrl] = useState('')
   /** quiet: na abertura, sem Insomnia instalado não é erro */
-  const load = async (source: 'insomnia' | 'file' | { url: string }, quiet = false) => {
+  const load = async (source: 'insomnia' | 'insomniaDir' | 'file' | { url: string }, quiet = false) => {
     setBusy(true)
     const p = quiet ? await api.importPreview(source).catch(() => null) : await run(api.importPreview(source))
     setBusy(false)
@@ -454,6 +520,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <button className="btn" onClick={() => load('insomnia')} disabled={busy}>{t('Ler ~/.config/Insomnia')}</button>
+          <button className="btn" onClick={() => load('insomniaDir')} disabled={busy} title={t('Para outra instalação do Insomnia ou quando o Zeno não consegue ler ~/.config/Insomnia (snap)')}>{t('Escolher pasta do Insomnia…')}</button>
           <button className="btn" onClick={() => load('file')} disabled={busy}>{t('Escolher arquivos…')}</button>
           <form className="flex min-w-[260px] flex-1 gap-2" onSubmit={(e) => { e.preventDefault(); if (url.trim()) load({ url: url.trim() }) }}>
             <input className="field min-w-0 flex-1" placeholder={t('URL de um OpenAPI/Swagger, WSDL ou coleção')} value={url} onChange={(e) => setUrl(e.target.value)} />
@@ -464,7 +531,7 @@ function ImportModal({ onClose }: { onClose: () => void }) {
         <p className="text-[11.5px] text-faint">
           {t('Aceita Insomnia (pasta, export v4 JSON ou v5 YAML), OpenAPI 3 e Swagger 2 (JSON ou YAML), Postman v2.1 e WSDL 1.1 (SOAP). Para o Postman, escolha a coleção junto com os arquivos de ambiente.')}
         </p>
-        {!preview && !busy && <p className="py-4 text-center text-dim">{t('Nenhum Insomnia encontrado em ~/.config/Insomnia. Escolha um arquivo ou informe uma URL.')}</p>}
+        {!preview && !busy && <p className="py-4 text-center text-dim">{t('Nenhum Insomnia encontrado em ~/.config/Insomnia. Escolha a pasta do Insomnia, um arquivo ou informe uma URL.')}</p>}
         {preview && (
           <>
             <p className="text-[11.5px] text-faint">{t('Origem:')} <code className="select-text">{preview.source}</code>. {t('Nada é alterado na origem.')}</p>

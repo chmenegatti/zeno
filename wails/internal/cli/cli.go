@@ -69,6 +69,15 @@ type args struct {
 	bail                   bool
 }
 
+var streamURL = regexp.MustCompile(`(?i)^(wss?|grpcs?)://`)
+
+func skipStream(url string) string {
+	if streamURL.MatchString(strings.TrimSpace(url)) {
+		return i18n.T("a CLI ainda não executa requests WebSocket/gRPC")
+	}
+	return ""
+}
+
 var digits = regexp.MustCompile(`^\d+$`)
 
 func parseArgs(argv []string) (*args, bool, error) {
@@ -390,6 +399,7 @@ func Run(argv []string, protector keyring.Protector, out Out, tty bool) (code in
 		Vault:   vault.New(dataDir, protector),
 		Cookies: cookies.New(""),
 		Plugins: cliPlugins(dataDir),
+		Hooks:   engine.Hooks{SkipRequest: skipStream},
 		// OAuth 2.0: cache do app vale aqui; sem navegador, só client credentials e password
 		OAuth:       &oauth2.Manager{Dir: dataDir, Vault: vault.New(dataDir, protector)},
 		NoPersist:   true,
@@ -400,7 +410,6 @@ func Run(argv []string, protector keyring.Protector, out Out, tty bool) (code in
 	}
 	report, err := runner.Run(exec, st, runner.Options{WsID: ws.Str("id"), FolderID: folderID, EnvID: envID, Iterations: a.iterations, DelayMs: a.delayMs, Data: data, Vars: a.vars, Bail: a.bail},
 		func(s *Doc, _, total int) {
-			ok := runner.StepOK(s)
 			where := ""
 			if p := s.Str("path"); p != "" {
 				where = c(2, p+" / ")
@@ -409,6 +418,10 @@ func Run(argv []string, protector keyring.Protector, out Out, tty bool) (code in
 			iter := int(num(s.Get("iteration")))
 			if total > 1 && iter > 1 {
 				it = c(2, fmt.Sprintf(" #%d", iter))
+			}
+			if reason := s.Str("skipped"); reason != "" {
+				out.Log(fmt.Sprintf("%s %s%s%s  %s", c(33, "SKIP"), where, s.Str("name"), it, reason))
+				return
 			}
 			status := c(31, "---")
 			if st := int(num(s.Get("status"))); st != 0 {
@@ -419,7 +432,7 @@ func Run(argv []string, protector keyring.Protector, out Out, tty bool) (code in
 				}
 			}
 			mark := c(32, "✓")
-			if !ok {
+			if !runner.StepOK(s) {
 				mark = c(31, "✗")
 			}
 			out.Log(fmt.Sprintf("%s %-6s %s%s%s  %s  %s", mark, doc.AsStr(s.Get("method")), where, s.Str("name"), it, status, c(2, doc.AsStr(s.Get("timeMs"))+" ms")))
@@ -471,6 +484,9 @@ func Run(argv []string, protector keyring.Protector, out Out, tty bool) (code in
 	failTxt := i18n.T("%d com falha", 0)
 	if failed > 0 {
 		failTxt = c(31, i18n.T("%d com falha", failed))
+	}
+	if skipped := int(num(report.Get("skipped"))); skipped > 0 {
+		failTxt += ", " + c(33, i18n.T("%d ignorado(s)", skipped))
 	}
 	out.Log(i18n.T("\n%s: %d request(s), %s, %s · %d teste(s), %d falharam · %s ms", report.Str("name"), len(steps),
 		c(32, fmt.Sprintf("%d ok", int(num(report.Get("passed"))))), failTxt, tests, testsFailed, doc.AsStr(report.Get("totalMs"))))
