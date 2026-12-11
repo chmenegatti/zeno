@@ -48,7 +48,7 @@ Clientes de API populares foram ganhando abas, contas na nuvem e telas cada vez 
 
 | | |
 |---|---|
-| **HTTP completo** | Todos os métodos, params de query e de caminho (`:id` ou `{id}` na URL viram linhas editáveis), headers (em tabela ou editados como texto), body JSON/XML/texto/form/multipart com arquivo, redirects, timeout e cancelamento; opções por request (timeout, seguir redirects e máximo de saltos, verificação TLS) |
+| **HTTP completo** | Todos os métodos, params de query e de caminho (`:id` ou `{id}` na URL viram linhas editáveis), headers (em tabela ou editados como texto), body JSON/XML/texto/form/multipart com arquivo (o JSON é validado enquanto você digita, com a posição do erro e correção em um clique), redirects, timeout e cancelamento; opções por request (timeout, seguir redirects e máximo de saltos, verificação TLS) |
 | **SOAP** | Body SOAP 1.1 e 1.2 com `SOAPAction` (header ou parâmetro `action=`) e `Content-Type` preenchidos; importação de WSDL 1.1 cria uma pasta por porta e um request por operação, com envelope de exemplo montado do XSD; SOAP Fault aparece em destaque na resposta e reprova as asserções |
 | **GraphQL** | Editor de consulta com autocomplete e validação pelo schema (introspecção na URL do request, com headers e auth), variáveis em JSON com `{{ }}`, escolha da operação e formatação; importa o GraphQL do Insomnia e do Postman |
 | **WebSocket e SSE** | URL `ws://`/`wss://` vira conexão WebSocket: conectar, mandar o body como mensagem (com variáveis e tags), log com horário de enviadas/recebidas, filtro e JSON formatado; respostas `text/event-stream` mostram cada evento conforme chega, com parar e aba *Eventos* no histórico. Auth, cookies, proxy e mTLS iguais ao HTTP |

@@ -2,6 +2,21 @@
 
 Mudanças relevantes do Zeno, por versão. Gerado a partir dos commits ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) com `npm run release`.
 
+## [1.6.3](https://github.com/chmenegatti/zeno/compare/v1.6.2...v1.6.3) (2026-12-11)
+
+### Novidades
+
+* **Validação do JSON enquanto digita**: no body e no editor de ambientes, o erro aparece sublinhado com linha, coluna e mensagem; quando dá para adivinhar a correção (vírgula sobrando ou faltando, aspas simples, chave sem aspas, fechamento esquecido…), o botão *Corrigir* aplica na hora. Tags `{{ }}` e `{% %}` não contam como erro ([#220](https://github.com/chmenegatti/zeno/pull/220))
+
+### Correções
+
+* **CLI**: `zeno run` numa coleção mista não tenta mais enviar requests WebSocket e gRPC pelo cliente HTTP; eles aparecem como `SKIP`, com contagem própria no resumo e no JUnit ([#205](https://github.com/chmenegatti/zeno/pull/205))
+
+### Dependências
+
+* graphql 17, marked 18.4.1, dompurify 3.5.1, @codemirror/commands 6.11.2, vite 8.4.2, vitest 5.1.2 e outras ([#188](https://github.com/chmenegatti/zeno/pull/188), [#216](https://github.com/chmenegatti/zeno/pull/216), [#217](https://github.com/chmenegatti/zeno/pull/217), [#218](https://github.com/chmenegatti/zeno/pull/218))
+
+
 ## [1.6.2](https://github.com/chmenegatti/zeno/compare/v1.6.1...v1.6.2) (2026-12-11)
 
 ### Novidades
