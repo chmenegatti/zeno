@@ -1,4 +1,4 @@
-import CodeMirror, { Decoration, EditorState, EditorView, keymap, MatchDecorator, StateEffect, ViewPlugin, WidgetType, type DecorationSet, type Extension, type ViewUpdate } from '@uiw/react-codemirror'
+import CodeMirror, { Decoration, EditorState, EditorView, keymap, MatchDecorator, StateEffect, tooltips, ViewPlugin, WidgetType, type DecorationSet, type Extension, type ViewUpdate } from '@uiw/react-codemirror'
 import { json } from '@codemirror/lang-json'
 import { xml } from '@codemirror/lang-xml'
 import { javascript } from '@codemirror/lang-javascript'
@@ -9,6 +9,8 @@ import { autocompletion, startCompletion, type Completion, type CompletionContex
 import { matchVars, openTagAt, openVarAt, rootName } from '@shared/vars'
 import { TAG_CHOICES } from '@shared/tagdef'
 import { useMemo, useRef } from 'react'
+import { linter, type Diagnostic } from '@codemirror/lint'
+import { checkJson } from '@shared/jsonlint'
 import { getLang, t } from '@shared/i18n'
 
 /** tags {% %} dentro do editor viram badge clicável (igual ao Insomnia) */
@@ -258,6 +260,12 @@ const theme = [
       '.cm-foldPlaceholder': { backgroundColor: 'var(--color-raised)', border: 'none', color: 'var(--color-dim)' },
       '.cm-tooltip': { backgroundColor: 'var(--color-raised)', border: '1px solid var(--color-line)' },
       '.cm-tooltip-autocomplete > ul > li': { padding: '3px 10px' },
+      // erro do JSON (#219)
+      '.cm-lintRange-error': { backgroundImage: 'none', textDecoration: 'underline wavy var(--color-tpink)', textUnderlineOffset: '3px', textDecorationSkipInk: 'none' },
+      '.cm-tooltip-lint': { maxWidth: '520px' },
+      '.cm-diagnostic': { padding: '5px 8px', fontFamily: 'var(--font-sans, inherit)', fontSize: '12px' },
+      '.cm-diagnostic-error': { borderLeft: '3px solid var(--color-tpink)' },
+      '.cm-diagnosticAction': { backgroundColor: 'var(--color-accent)', color: 'var(--color-accent-ink)', borderRadius: '5px', padding: '1px 8px', marginLeft: '8px', font: 'inherit', fontWeight: '600' },
       '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'color-mix(in srgb, var(--color-tpurple) 35%, transparent)', color: 'var(--color-ink)' },
       '.cm-tooltip-autocomplete completion-section': { display: 'list-item', padding: '6px 10px 2px', borderBottom: 'none', color: 'var(--color-faint)', fontFamily: 'var(--font-sans, inherit)', fontSize: '10.5px', fontWeight: '600', textTransform: 'uppercase', letterSpacing: '0.04em', opacity: '1' },
       '.cm-completionDetail': { color: 'var(--color-faint)', fontStyle: 'normal', marginLeft: '10px' },
@@ -312,9 +320,32 @@ interface Props {
   onView?: (view: EditorView) => void
   /** extensões extras (fixas: criadas uma vez pelo componente) */
   extra?: Extension[]
+  /** JSON: aponta o erro enquanto digita, com a correção sugerida (#219) */
+  jsonLint?: boolean
 }
 
-export function CodeEditor({ value, onChange, lang = 'text', readOnly, wrap = true, placeholder, tags, onView, extra }: Props) {
+/** erro do JSON sublinhado; o tooltip traz o botão que aplica a correção */
+const jsonLinter = linter(
+  (view): Diagnostic[] => {
+    const e = checkJson(view.state.doc.toString())
+    if (!e) return []
+    const len = view.state.doc.length
+    const from = Math.min(e.from, len)
+    const to = Math.min(Math.max(e.to, from), len)
+    return [
+      {
+        from,
+        to,
+        severity: 'error',
+        message: e.fix ? `${e.message} — ${e.fix.label}` : e.message,
+        actions: e.fix ? [{ name: t('Corrigir'), apply: (v) => v.dispatch({ changes: e.fix!.changes, userEvent: 'input' }) }] : []
+      }
+    ]
+  },
+  { delay: 400 }
+)
+
+export function CodeEditor({ value, onChange, lang = 'text', readOnly, wrap = true, placeholder, tags, onView, extra, jsonLint }: Props) {
   const tagsRef = useRef(tags)
   tagsRef.current = tags
   const withTags = !!tags
@@ -329,9 +360,11 @@ export function CodeEditor({ value, onChange, lang = 'text', readOnly, wrap = tr
     if (lang === 'javascript') ext.push(javascript())
     if (wrap) ext.push(EditorView.lineWrapping)
     if (extra) ext.push(...extra)
+    // tooltip do erro no body da janela: painel estreito não corta
+    if (jsonLint && lang === 'json' && !readOnly) ext.push(jsonLinter, tooltips({ parent: document.body }))
     return ext
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lang, wrap, withTags, uiLang])
+  }, [lang, wrap, withTags, uiLang, jsonLint, readOnly])
   return (
     <CodeMirror
       value={value}

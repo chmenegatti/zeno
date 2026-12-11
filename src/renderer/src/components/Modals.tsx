@@ -232,7 +232,7 @@ function EnvForm({ ws, env, onDeleted }: { ws: Workspace; env: Environment; onDe
         {env.parentId === null ? t('Valores valem pra todos os sub-ambientes.') : t('Sobrescreve as chaves do Base.')} {t('Use como')} <code>{'{{ nome }}'}</code> {t('ou')} <code>{'{{ _.nome }}'}</code>. {t('Valores')} <code>$zeno$v1$…</code> {t('são segredos do cofre: edite pela badge da variável.')}
       </p>
       <div className="min-h-0 flex-1 rounded-md border border-line" onKeyDown={(e) => (e.ctrlKey || e.metaKey) && e.key === 's' && (e.preventDefault(), save())}>
-        <CodeEditor value={text} onChange={setText} lang="json" tags={editorTags} />
+        <CodeEditor value={text} onChange={setText} lang="json" tags={editorTags} jsonLint />
       </div>
       {err && <p className="text-tpink">{err}</p>}
       <div className="flex items-center gap-2">
