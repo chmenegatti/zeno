@@ -160,7 +160,9 @@ function PromptModal({ title, initial, onOk, onClose }: { title: string; initial
 function EnvModal({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
   const base = ws.environments.find((e) => e.parentId === null)
   const subs = ws.environments.filter((e) => e.parentId !== null)
-  const [selId, setSelId] = useState<string | undefined>(base?.id ?? subs[0]?.id)
+  // abre no ambiente ativo (#206); sem ativo, no Base
+  const active = useStore((s) => s.app.activeEnv[ws.id])
+  const [selId, setSelId] = useState<string | undefined>(() => (active && ws.environments.some((e) => e.id === active) ? active : (base?.id ?? subs[0]?.id)))
   const env = ws.environments.find((e) => e.id === selId)
 
   const addSub = async () => {
@@ -191,7 +193,7 @@ function EnvModal({ ws, onClose }: { ws: Workspace; onClose: () => void }) {
 
 function EnvItem({ env, active, onClick, label }: { env: Environment; active: boolean; onClick: () => void; label?: string }) {
   return (
-    <button onClick={onClick} className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left ${active ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}>
+    <button onClick={onClick} data-env={env.id} aria-current={active || undefined} className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-left ${active ? 'bg-raised text-ink' : 'text-dim hover:text-ink'}`}>
       <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: env.color ?? 'var(--color-faint)' }} />
       <span className="truncate">{label ?? env.name}</span>
     </button>
