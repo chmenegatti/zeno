@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { prepare } from '@shared/prepare'
 import { pathParamNames } from '@shared/pathparams'
 import { effectiveAuth } from '@shared/tree'
 import type { Auth, AuthType, Body, KV, RequestDoc, RequestSettings, Workspace } from '@shared/types'
 import { activeEnvId, activeRequest, api, useStore } from '../state'
 import { CodeEditor, langFor } from './CodeEditor'
+import type { EditorView } from '@uiw/react-codemirror'
 import { KeyValueTable } from './KeyValueTable'
 import { Count, Segmented } from './ui'
 import { RequestVars, UrlField } from './Vars'
@@ -20,6 +21,7 @@ import { GrpcBar, GrpcButton, GrpcSendBar } from './Grpc'
 import { askSchedule, stopSend } from '../sendSchedule'
 import { parseCurl } from '@shared/curl'
 import { beautifyJson } from '@shared/format'
+import { applyChanges, checkJson, lineCol } from '@shared/jsonlint'
 import { Select } from './Select'
 import { kl } from '../keys'
 import { SOAP_MIME, soapAction, soapEnvelope, soapHeaders, soapVersion } from '@shared/soap'
@@ -243,6 +245,21 @@ function BodyEditor({ body, onChange, gql, ws, grpc, headers, onSoap }: { body: 
   const wsOpen = useStore((s) => (ws ? s.wsState[ws] === 'open' : false))
   const isForm = body.mime === 'application/x-www-form-urlencoded' || body.mime === 'multipart/form-data'
   const soap = soapVersion(body.mime)
+  // JSON: 1º erro enquanto digita, com a correção sugerida (#219)
+  const jsonText = useDeferredValue(body.mime !== null && !isForm && langFor(body.mime) === 'json' ? (body.text ?? '') : '')
+  const issue = useMemo(() => (jsonText ? checkJson(jsonText) : null), [jsonText])
+  // aplica na view (entra no desfazer); trocar o value por fora logo depois de digitar o editor ignora
+  const view = useRef<EditorView | null>(null)
+  const applyFix = (): void => {
+    const v = view.current
+    const text = v ? v.state.doc.toString() : (body.text ?? '')
+    const cur = checkJson(text)
+    if (!cur?.fix) return
+    if (v) {
+      v.dispatch({ changes: cur.fix.changes, userEvent: 'input' })
+      v.focus()
+    } else onChange({ ...body, text: applyChanges(text, cur.fix.changes) })
+  }
   const setMime = (mime: string | null) => {
     const toForm = mime === 'application/x-www-form-urlencoded' || mime === 'multipart/form-data'
     const next: Body = toForm ? { mime, fields: body.fields ?? [] } : { mime, text: body.text ?? '' }
@@ -311,8 +328,20 @@ function BodyEditor({ body, onChange, gql, ws, grpc, headers, onSoap }: { body: 
       {body.mime !== null && body.mime !== 'application/graphql' && !isForm && (
         <div className="flex min-h-0 flex-1 flex-col border-t border-line">
           <div className="min-h-0 flex-1">
-            <CodeEditor value={body.text ?? ''} lang={langFor(body.mime)} onChange={(text) => onChange({ ...body, text })} tags={editorTags} />
+            <CodeEditor value={body.text ?? ''} lang={langFor(body.mime)} onChange={(text) => onChange({ ...body, text })} tags={editorTags} jsonLint onView={(v) => (view.current = v)} />
           </div>
+          {issue && (
+            <div data-json-issue className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-tpink/40 bg-tpink/10 px-2 py-1 text-[11.5px]">
+              <span className="min-w-0 text-tpink">
+                ⚠ {t('linha {line}, col {col}', lineCol(jsonText, issue.from))} · {issue.message}
+              </span>
+              {issue.fix && (
+                <button data-json-fix className="btn shrink-0 px-2 py-0.5 text-[11.5px] text-accent" title={t('Aplicar correção')} onClick={applyFix}>
+                  ✓ {issue.fix.label}
+                </button>
+              )}
+            </div>
+          )}
           {langFor(body.mime) === 'json' && (
             <div className="flex items-center gap-2 border-t border-line px-2 py-1">
               <button
@@ -332,7 +361,7 @@ function BodyEditor({ body, onChange, gql, ws, grpc, headers, onSoap }: { body: 
                 {'{ }'} {t('Formatar JSON')}
               </button>
               <div className="flex-1" />
-              <span className="text-[11px] text-faint">{t('{n} caracteres', { n: (body.text ?? '').length })}</span>
+              <span className="shrink-0 text-[11px] text-faint">{t('{n} caracteres', { n: (body.text ?? '').length })}</span>
             </div>
           )}
         </div>
