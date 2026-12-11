@@ -3,13 +3,14 @@ import { t } from '@shared/i18n'
 import type { SendResult } from '@shared/api'
 import { findNode, walk } from '@shared/tree'
 import { prepare } from '@shared/prepare'
+import { parseCurl } from '@shared/curl'
 import { isGrpcUrl, isWsUrl, type GrpcEvent, type SSEEvent, type WsEvent } from '@shared/stream'
 import type { AppState, Environment, PluginInfo, Folder, FolderDoc, RequestDoc, ResponseRecord, TreeNode, Workspace } from '@shared/types'
 
 const api = window.zeno
 
 interface Modal {
-  kind: 'env' | 'folder' | 'workspace' | 'import' | 'prompt' | 'confirm' | 'code' | 'git' | 'run' | 'shortcuts' | 'prefs' | 'palette' | 'cookies' | 'plugins' | 'github' | 'workspaces' | 'trash'
+  kind: 'env' | 'folder' | 'workspace' | 'import' | 'prompt' | 'curl' | 'confirm' | 'code' | 'git' | 'run' | 'shortcuts' | 'prefs' | 'palette' | 'cookies' | 'plugins' | 'github' | 'workspaces' | 'trash'
   /** id do alvo (pasta/workspace) */
   id?: string
   /** github: workspaces já marcados */
@@ -371,6 +372,29 @@ export async function createRequestIn(parentId: string): Promise<void> {
   st().selectRequest(r.id)
   // foca o nome pra renomear direto
   setTimeout(() => document.getElementById('request-name')?.focus(), 50)
+}
+
+/** janela pra colar um curl; id = pasta (ou workspace) onde o request nasce */
+export function openCurl(parentId: string, text = ''): void {
+  st().openModal({ kind: 'curl', id: parentId, value: text })
+}
+
+/** novo request a partir de um comando curl; o curl inválido lança antes de criar */
+export async function createRequestFromCurl(parentId: string, cmd: string): Promise<void> {
+  const p = parseCurl(cmd)
+  await st().flushSaves()
+  const r = await st().run(api.createRequest(parentId, p.name))
+  if (!r) return
+  st().setWorkspaces(r.workspaces)
+  const ws = r.workspaces.find((w) => findNode(w, r.id))
+  const node = ws && findNode(ws, r.id)?.node
+  if (!ws || node?.kind !== 'request') return
+  st().updateRequest({ ...node, method: p.method, url: p.url, params: p.params, headers: p.headers, body: p.body, auth: p.auth })
+  await st().flushSaves()
+  st().selectRequest(r.id)
+  const notes = [...p.warnings]
+  if (p.insecure && !ws.settings.insecureTLS) notes.push(t('o curl usa -k: ative "Aceitar certificado TLS inválido" nas configurações do workspace'))
+  st().notify(notes.length ? t('curl importado. {notes}', { notes: notes.join('; ') }) : t('curl importado'))
 }
 
 export function createFolderIn(parentId: string): void {

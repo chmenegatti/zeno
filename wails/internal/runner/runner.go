@@ -129,7 +129,7 @@ func Run(exec Executor, st *store.Store, opts Options, onStep func(step *Doc, in
 	total := len(list) * iterations
 	started := time.Now()
 	steps := []any{}
-	passed, failed := 0, 0
+	passed, failed, skipped := 0, 0, 0
 	wait := func(ms int) {
 		select {
 		case <-time.After(time.Duration(ms) * time.Millisecond):
@@ -179,6 +179,8 @@ outer:
 				step.Set("timeMs", 0)
 				step.Set("tests", []any{})
 				step.Set("error", err.Error())
+			} else if reason := r.Str("skipped"); reason != "" {
+				step.Set("skipped", reason)
 			} else {
 				res := r.Map("response")
 				step.Set("method", res.Get("method"))
@@ -203,23 +205,30 @@ outer:
 					step.Set("warnings", w)
 				}
 			}
-			ok := StepOK(step)
-			if ok {
+			failure := false
+			switch {
+			case step.Has("skipped"):
+				skipped++
+			case StepOK(step):
 				passed++
-			} else {
+			default:
 				failed++
+				failure = true
 			}
 			steps = append(steps, step)
 			if onStep != nil {
 				onStep(step, len(steps)-1, total)
 			}
-			if !ok && opts.Bail {
+			if failure && opts.Bail {
 				break outer
 			}
 		}
 	}
 	rep := doc.New("name", rootName, "startedAt", started.UnixMilli(), "totalMs", time.Since(started).Milliseconds(),
 		"steps", steps, "passed", passed, "failed", failed)
+	if skipped > 0 {
+		rep.Set("skipped", skipped)
+	}
 	if h.Cancelled() {
 		rep.Set("cancelled", true)
 	}
@@ -259,6 +268,9 @@ func asDocs(v any) []any {
 
 // StepOK: passou = enviado sem erro e todos os testes ok
 func StepOK(s *Doc) bool {
+	if s.Has("skipped") {
+		return false
+	}
 	if e := s.Get("error"); e != nil && doc.AsStr(e) != "" {
 		return false
 	}
@@ -334,13 +346,10 @@ func ToJUnit(r *Doc) string {
 	suites := []string{}
 	for _, it := range order {
 		steps := byIt[it]
-		failures := 0
+		failures, skipped := 0, 0
 		var t float64
 		cases := []string{}
 		for _, s := range steps {
-			if !StepOK(s) {
-				failures++
-			}
 			ms := num(s.Get("timeMs"))
 			t += ms
 			parts := []string{}
@@ -350,10 +359,16 @@ func ToJUnit(r *Doc) string {
 				}
 			}
 			head := fmt.Sprintf(`    <testcase classname="%s" name="%s" time="%s"`, esc(strings.Join(parts, " / ")), esc(s.Str("name")), toFixed(ms/1000, 3))
+			if reason := s.Str("skipped"); reason != "" {
+				skipped++
+				cases = append(cases, fmt.Sprintf(`%s><skipped message="%s"/></testcase>`, head, esc(reason)))
+				continue
+			}
 			if StepOK(s) {
 				cases = append(cases, head+"/>")
 				continue
 			}
+			failures++
 			lines := []string{}
 			if e := s.Get("error"); e != nil && doc.AsStr(e) != "" {
 				lines = append(lines, doc.AsStr(e))
@@ -380,11 +395,18 @@ func ToJUnit(r *Doc) string {
 		if len(byIt) > 1 {
 			suffix = fmt.Sprintf(" #%d", it)
 		}
-		suites = append(suites, fmt.Sprintf("  <testsuite name=\"%s%s\" tests=\"%d\" failures=\"%d\" time=\"%s\">\n%s\n  </testsuite>",
-			esc(name), suffix, len(steps), failures, toFixed(t/1000, 3), strings.Join(cases, "\n")))
+		suites = append(suites, fmt.Sprintf("  <testsuite name=\"%s%s\" tests=\"%d\" failures=\"%d\"%s time=\"%s\">\n%s\n  </testsuite>",
+			esc(name), suffix, len(steps), failures, skippedAttr(skipped), toFixed(t/1000, 3), strings.Join(cases, "\n")))
 	}
-	return fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites name=\"%s\" tests=\"%d\" failures=\"%d\" time=\"%s\">\n%s\n</testsuites>\n",
-		esc(name), len(r.List("steps")), int(num(r.Get("failed"))), toFixed(num(r.Get("totalMs"))/1000, 3), strings.Join(suites, "\n"))
+	return fmt.Sprintf("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<testsuites name=\"%s\" tests=\"%d\" failures=\"%d\"%s time=\"%s\">\n%s\n</testsuites>\n",
+		esc(name), len(r.List("steps")), int(num(r.Get("failed"))), skippedAttr(int(num(r.Get("skipped")))), toFixed(num(r.Get("totalMs"))/1000, 3), strings.Join(suites, "\n"))
+}
+
+func skippedAttr(n int) string {
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(` skipped="%d"`, n)
 }
 
 var (

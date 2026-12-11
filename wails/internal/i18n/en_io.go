@@ -28,7 +28,8 @@ func init() {
 		"%s: coleção Postman v1; exporte de novo como v2.1":                                 "%s: Postman v1 collection; export it again as v2.1",
 		"%s: formato não reconhecido (esperado Insomnia, OpenAPI/Swagger, Postman ou WSDL)": "%s: unrecognized format (expected Insomnia, OpenAPI/Swagger, Postman or WSDL)",
 		"ambientes do Postman precisam ser escolhidos junto com a coleção":                  "Postman environments must be chosen together with the collection",
-		"sem SOAP Fault": "no SOAP Fault",
+		"sem SOAP Fault":                       "no SOAP Fault",
+		"Escolha a pasta de dados do Insomnia": "Choose the Insomnia data folder",
 		// WSDL (#179)
 		"WSDL: esquema externo não importado (%s); os exemplos podem ficar incompletos": "WSDL: external schema not imported (%s); samples may be incomplete",
 		"Escolha um destes:":                                 "Choose one of these:",

@@ -46,6 +46,8 @@ func init() {
 		"ambiente %q não existe em %s (há: %s)":                    "environment %q doesn't exist in %s (available: %s)",
 		"ambiente %q não existe em %s":                             "environment %q doesn't exist in %s",
 		"variável sem valor: %s":                                   "variable without value: %s",
+		"a CLI ainda não executa requests WebSocket/gRPC":          "WebSocket/gRPC requests are not run by the CLI yet",
+		"%d ignorado(s)":                                           "%d skipped",
 		"%d com falha":                                             "%d failed",
 		"\n%s: %d request(s), %s, %s · %d teste(s), %d falharam · %s ms": "\n%s: %d request(s), %s, %s · %d test(s), %d failed · %s ms",
 		"nenhum request para rodar":                                      "no requests to run",

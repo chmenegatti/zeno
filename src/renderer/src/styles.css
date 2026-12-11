@@ -65,6 +65,7 @@ input, textarea, select { user-select: text; }
 .var-pill.ok { background: color-mix(in srgb, var(--color-tblue) 14%, transparent); color: var(--color-tblue); }
 .var-pill.ok:hover { border-color: color-mix(in srgb, var(--color-tblue) 55%, transparent); }
 .var-pill.missing { background: color-mix(in srgb, var(--color-torange) 14%, transparent); color: var(--color-torange); }
+.var-pill.missing::before { content: '!'; font-weight: 700; margin-right: 1px; }
 .var-pill.missing:hover { border-color: color-mix(in srgb, var(--color-torange) 55%, transparent); }
 .var-pill.tag { background: color-mix(in srgb, var(--color-tpurple) 16%, transparent); color: var(--color-tag); }
 .var-pill.tag:hover { border-color: color-mix(in srgb, var(--color-tpurple) 60%, transparent); }

@@ -63,7 +63,7 @@ Popular API clients keep piling on tabs, cloud accounts and ever more crowded sc
 | **Assertions and runner** | Status, header, JSONPath, body and timing checks without code; run a whole folder with iterations, CSV/JSON data and a JUnit report, in the app or with `zeno run` in CI |
 | **Chaining and functions** | `{% response %}` uses the body, header or URL of another request, resending only when the value expires; `uuid`, `timestamp`, `faker`, `hash`, `base64`, `file`, `prompt` and `jsonpath` |
 | **Secrets vault** | AES-256-GCM with the key protected by the OS keychain (gnome-keyring/KWallet on Linux, DPAPI on Windows, Keychain on macOS) |
-| **cURL and code** | Paste a `curl` command into the URL and the request is built; copy as cURL or generate code in 20 languages and 37 libraries (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), with syntax highlighting, 2-space indentation and variables and tags already resolved (`Ctrl+Shift+G`) |
+| **cURL and code** | Paste a `curl` command into the URL and the request is built, or create a new request from one (`Ctrl+V` outside the fields, *New request from cURL…* in the sidebar menu or the command palette); copy as cURL or generate code in 20 languages and 37 libraries (Shell, JavaScript, Node, Python, Go, Java, C#, PHP, Ruby, Kotlin, Swift, Rust, PowerShell…), with syntax highlighting, 2-space indentation and variables and tags already resolved (`Ctrl+Shift+G`) |
 | **Import** | Insomnia (data folder, v4 and v5 exports), OpenAPI 3 and Swagger 2 (file or URL), Postman v2.1 with environments and WSDL 1.1 (SOAP), with a preview and a list of anything that wasn't converted |
 | **Export** | Zip with Zeno's YAML, Insomnia (JSON v4) and Postman (v2.1 collection + environments), for one or several workspaces, with a preview of what doesn't fit the target format and vault secrets left empty or in clear text (your choice) |
 | **Organization** | Markdown docs for requests, folders and workspaces (edit/preview, tables, highlighted code); nested folders, drag to move/reorder, duplicate, rename, pin; deleting goes to a trash (*Undo* on the notice or `Ctrl+Z`, restore within 30 days); command palette with `Ctrl+P`; workspaces screen (`Ctrl+Shift+O`) with search across all requests, groups, colors, favorites, archive, plus git, vault and GitHub status (last push and whether it changed since) for each one |
@@ -109,7 +109,7 @@ Search for *Zeno* in the App Center, or:
 sudo snap install zeno-rest
 ```
 
-The command is `zeno-rest`. To import straight from the Insomnia folder, allow read access to it once: `sudo snap connect zeno-rest:insomnia-config`. Inside the snap, data lives in `~/snap/zeno-rest/current/.local/share/zeno`; to keep using the data from a `.deb`/`.rpm`/AppImage install, copy that folder over (the snap can't read hidden folders in your home).
+The command is `zeno-rest`. To import straight from the Insomnia folder, use *Import › Choose Insomnia folder…* and pick `~/.config/Insomnia` in the system dialog (Ctrl+H shows hidden folders); the snap only gets access to the folder you choose. Inside the snap, data lives in `~/snap/zeno-rest/current/.local/share/zeno`; to keep using the data from a `.deb`/`.rpm`/AppImage install, copy that folder over (the snap can't read hidden folders in your home).
 
 **Flatpak**
 
@@ -165,7 +165,7 @@ npm run dev        # builds the UI and the app, then opens it
 
 > Just want to try it? Import [`examples/insomnia/github-api.insomnia.json`](examples/insomnia/github-api.insomnia.json) (*Import… › File*, or via the file's *raw* URL on GitHub): requests to the public GitHub API with variables, two environments, `{% response %}` chaining, scripts with tests, and HTML and image responses. The *Autenticado* folder uses `github_token`: put a token in the Base environment and mark it as secret so it goes into the vault.
 
-> Got a ready-made `curl` command (from docs or the browser's *Copy as cURL*)? Paste it into the URL field: method, headers, body, query, `-u` and Bearer become request fields.
+> Got a ready-made `curl` command (from docs or the browser's *Copy as cURL*)? Paste it into the URL field, or press `Ctrl+V` anywhere outside a field to create a new request: method, headers, body, query, `-u` and Bearer become request fields.
 
 ### Shortcuts
 
@@ -207,7 +207,7 @@ Each workspace has a **Base** environment and as many sub-environments as you li
 
 Click any badge to see where its value comes from, change it, move it to another level or mark it as secret. An orange badge means the variable doesn't exist in the active environment; clicking it creates it.
 
-Variables become badges everywhere: URL, params, headers, auth, form fields and also the body and environment editors. Typing `{{` opens the list of variables in the active environment, with value (secrets masked) and origin; `Ctrl+Space` shows variables and tags. `Alt+Shift+U` swaps names for values in the badges.
+Variables become badges everywhere: URL, params, headers, auth, form fields and also the body and environment editors. Typing `{{` opens the list of variables in the active environment, with value (secrets masked) and origin; `{%` opens the functions (tags); `Ctrl+Space` or right-click › *Insert variable or function…* shows both, split in *Variables* and *Functions*. Undefined variables get a `!` badge. `Alt+Shift+U` swaps names for values in the badges.
 
 Drag a chip from the *Variables* panel and drop it anywhere in the URL, params, headers or auth to insert `{{ name }}` there. Drag a badge to move it inside the field, or drop it outside any field to remove it. In the badge popover, the variable picker swaps the badge for another variable in scope, with a live preview of its value.
 
@@ -310,7 +310,7 @@ zeno run ./api-workspace --data users.csv --var token=$API_TOKEN   # folder with
 | `--bail` | stop at the first failing request |
 | `--data-dir <dir>` | Zeno data folder |
 
-Exits with `0` if everything passed, `1` if any request or test failed and `2` on a usage error. In the CLI, what scripts write to environments only lasts for the run: the YAML files don't change. `zeno run` uses the keychain to decrypt secrets; without a keychain (e.g. in CI), pass them with `--var`.
+Exits with `0` if everything passed, `1` if any request or test failed and `2` on a usage error. WebSocket and gRPC requests are marked as skipped in the CLI and JUnit output. They do not trigger `--bail` or change the exit code. In the CLI, what scripts write to environments only lasts for the run: the YAML files don't change. `zeno run` uses the keychain to decrypt secrets; without a keychain (e.g. in CI), pass them with `--var`.
 
 In CI, use **`zeno-cli`**: a command-line-only binary with no UI, shipped with every release (`Zeno-*-linux-cli.tar.gz`, `Zeno-*-macos-cli.zip`; on Windows it's in the portable `.zip`) or via `go install github.com/chmenegatti/zeno/wails/cmd/zeno-cli@latest`.
 

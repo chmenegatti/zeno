@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchVars, openVarAt } from '../src/shared/vars'
+import { matchVars, openTagAt, openVarAt } from '../src/shared/vars'
 
 describe('autocomplete de variáveis', () => {
   it('acha o {{ aberto antes do cursor', () => {
@@ -8,6 +8,12 @@ describe('autocomplete de variáveis', () => {
     expect(openVarAt('{{ _.tok')).toEqual({ start: 0, query: '_.tok' })
     expect(openVarAt('{{ a }} x')).toBeNull()
     expect(openVarAt('{ a')).toBeNull()
+  })
+  it('acha o {% aberto antes do cursor', () => {
+    expect(openTagAt('x {%')).toEqual({ start: 2, query: '' })
+    expect(openTagAt('{% uu')).toEqual({ start: 0, query: 'uu' })
+    expect(openTagAt("{% uuid 'v4' %} x")).toBeNull()
+    expect(openTagAt('{{ a')).toBeNull()
   })
   it('ordena: começo do nome, depois contém', () => {
     const v = [{ name: 'user_token' }, { name: 'token' }, { name: 'base_url' }, { name: 'tokenRefresh' }]
