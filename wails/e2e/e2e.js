@@ -313,6 +313,21 @@
     ok('versão nova encontrada', u && u.version === '99.0.0' && u.url.endsWith('/gh/v99'), JSON.stringify(u))
     ok('em dia não avisa', (await z.checkUpdate('99.0.0')) === null)
   })
+  await safe('Esc fecha a camada de cima', async () => {
+    // editor de ambientes + menu de texto por cima: 1º Esc fecha o menu, 2º o modal (#207)
+    const key = (el, k, o = {}) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }))
+    const until = async (f) => { for (let i = 0; i < 30 && !f(); i++) await w(50); return f() }
+    key(document.body, 'e', { code: 'KeyE', ctrlKey: true })
+    ok('Ctrl+E abre ambientes', await until(() => document.querySelector('[data-env]')))
+    const input = document.querySelector('.fixed.inset-0 input.field')
+    input.focus()
+    input.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 60, clientY: 60, button: 2 }))
+    ok('menu de texto aberto', await until(() => document.querySelector('[data-textmenu]')))
+    key(input, 'Escape')
+    ok('1º Esc fecha só o menu', (await until(() => !document.querySelector('[data-textmenu]'))) && !!document.querySelector('[data-env]'))
+    key(input, 'Escape')
+    ok('2º Esc fecha o modal', await until(() => !document.querySelector('[data-env]')))
+  })
   await safe('menu de texto', async () => {
     // campo avulso: botão direito → selecionar tudo → copiar; outro campo: colar
     // fixo no canto: focar não rola a página (rolagem fecha o menu)

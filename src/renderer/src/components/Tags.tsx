@@ -10,6 +10,7 @@ import { FAKER } from '@shared/faker'
 import { editorVars, useVarSources, VarBadge, varDrag, varOptions } from './Vars'
 import type { TagSupport } from './CodeEditor'
 import { Select } from './Select'
+import { useEscape } from '../escape'
 import { locale, t, tk } from '@shared/i18n'
 
 // ---------- rótulo ----------
@@ -647,6 +648,7 @@ export function PromptHost() {
 function PromptModal({ ask, onReply }: { ask: PromptAsk; onReply: (a: { value: string; remember: boolean } | null) => void }) {
   const [value, setValue] = useState(ask.defaultValue)
   const [remember, setRemember] = useState(false)
+  useEscape(() => onReply(null))
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/55">
       <form
@@ -655,7 +657,6 @@ function PromptModal({ ask, onReply }: { ask: PromptAsk; onReply: (a: { value: s
           e.preventDefault()
           onReply({ value, remember })
         }}
-        onKeyDown={(e) => e.key === 'Escape' && (e.stopPropagation(), onReply(null))}
       >
         <span className="font-semibold">{ask.title}</span>
         {ask.label && <span className="text-[12px] text-dim">{ask.label}</span>}
