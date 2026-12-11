@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-go@v6
+      - uses: actions/setup-go@v7
         with:
           go-version-file: wails/go.mod
       - name: Gerar go-sources.json e node-sources.json
@@ -146,7 +146,7 @@ jobs:
         if: env.WINGET_TOKEN == ''
         run: echo "::notice::WINGET_TOKEN não configurado; atualize o winget à mão (packaging/README.md)"
       # o wingetcreate.exe avulso roda sobre o .NET 6, que as imagens Windows do GitHub não trazem mais
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         if: env.WINGET_TOKEN != ''
         with:
           dotnet-version: 6.0.x
