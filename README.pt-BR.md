@@ -308,7 +308,7 @@ zeno run ./api-workspace --data usuarios.csv --var token=$API_TOKEN   # pasta co
 | `--bail` | para no primeiro request que falhar |
 | `--data-dir <dir>` | pasta de dados do Zeno |
 
-Sai com `0` se tudo passou, `1` se algum request ou teste falhou e `2` em erro de uso. Na CLI, o que os scripts gravam nos ambientes vale só durante a execução: os YAML não mudam. `zeno run` usa o chaveiro pra abrir os segredos cifrados; sem chaveiro (ex.: no CI), passe-os com `--var`.
+Sai com `0` se tudo passou, `1` se algum request ou teste falhou e `2` em erro de uso. Requests WebSocket e gRPC aparecem como ignorados na CLI e no relatório JUnit. Eles não acionam `--bail` nem alteram o código de saída. Na CLI, o que os scripts gravam nos ambientes vale só durante a execução: os YAML não mudam. `zeno run` usa o chaveiro pra abrir os segredos cifrados; sem chaveiro (ex.: no CI), passe-os com `--var`.
 
 No CI, use o **`zeno-cli`**: binário só da linha de comando, sem interface, em cada release (`Zeno-*-linux-cli.tar.gz`, `Zeno-*-macos-cli.zip`; no Windows vem no `.zip` portátil) ou com `go install github.com/chmenegatti/zeno/wails/cmd/zeno-cli@latest`.
 

@@ -235,6 +235,26 @@ func TestColecao(t *testing.T) {
 	}
 }
 
+func TestIteracoesApenasIgnoradas(t *testing.T) {
+	e := setup(t, "", []*Doc{req("name", "stream", "url", "ws://localhost")})
+	exec := func(_, _ *Doc, _ string, _ *Doc) (*Doc, error) {
+		return doc.New("skipped", "a & b"), nil
+	}
+	rep, err := Run(exec, e.st, Options{WsID: e.wsID, Iterations: 2, Bail: true}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eq(t, []any{rep.Get("passed"), rep.Get("failed"), rep.Get("skipped")}, []any{0, 0, 2})
+	for _, x := range rep.List("steps") {
+		if StepOK(x.(*Doc)) {
+			t.Fatal("passo ignorado contado como sucesso")
+		}
+	}
+	xml := ToJUnit(rep)
+	eq(t, strings.Count(xml, `tests="1" failures="0" skipped="1"`), 2)
+	eq(t, strings.Count(xml, `<skipped message="a &amp; b"/>`), 2)
+}
+
 func TestIteracoesBailCancelar(t *testing.T) {
 	base := server(t)
 	e := setup(t, base, []*Doc{
