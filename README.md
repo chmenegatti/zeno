@@ -207,7 +207,7 @@ Each workspace has a **Base** environment and as many sub-environments as you li
 
 Click any badge to see where its value comes from, change it, move it to another level or mark it as secret. An orange badge means the variable doesn't exist in the active environment; clicking it creates it.
 
-Variables become badges everywhere: URL, params, headers, auth, form fields and also the body and environment editors. Typing `{{` opens the list of variables in the active environment, with value (secrets masked) and origin; `Ctrl+Space` shows variables and tags. `Alt+Shift+U` swaps names for values in the badges.
+Variables become badges everywhere: URL, params, headers, auth, form fields and also the body and environment editors. Typing `{{` opens the list of variables in the active environment, with value (secrets masked) and origin; `{%` opens the functions (tags); `Ctrl+Space` or right-click › *Insert variable or function…* shows both, split in *Variables* and *Functions*. Undefined variables get a `!` badge. `Alt+Shift+U` swaps names for values in the badges.
 
 Drag a chip from the *Variables* panel and drop it anywhere in the URL, params, headers or auth to insert `{{ name }}` there. Drag a badge to move it inside the field, or drop it outside any field to remove it. In the badge popover, the variable picker swaps the badge for another variable in scope, with a live preview of its value.
 

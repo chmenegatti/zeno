@@ -2,6 +2,19 @@
 
 Mudanças relevantes do Zeno, por versão. Gerado a partir dos commits ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) com `npm run release`.
 
+## [1.6.2](https://github.com/chmenegatti/zeno/compare/v1.6.1...v1.6.2) (2026-12-11)
+
+### Novidades
+
+* **Sugestões de variável e função mais claras**: a lista separa *Variáveis* e *Funções* (com valor e origem), `{%` abre as funções como `{{` abre as variáveis, e o botão direito ganha *Inserir variável ou função…*. Variável não definida aparece com `!` no badge ([#211](https://github.com/chmenegatti/zeno/pull/211))
+* **Esc fecha e cancela**: fecha só o que está por cima (menu, popover, janela, uma camada por vez); sem nada aberto, cancela o request em envio ([#210](https://github.com/chmenegatti/zeno/pull/210))
+* **Editor de ambientes (`Ctrl+E`) abre no ambiente ativo**, não mais no Base ([#209](https://github.com/chmenegatti/zeno/pull/209))
+
+### Correções
+
+* `Ctrl+Espaço` logo depois de uma palavra que não casa com nada (ex.: `/echo` na URL) mostrava só *Outra tag…*; agora lista tudo no cursor ([#211](https://github.com/chmenegatti/zeno/pull/211))
+
+
 ## [1.6.1](https://github.com/chmenegatti/zeno/compare/v1.6.0...v1.6.1) (2026-12-02)
 
 ### Novidades

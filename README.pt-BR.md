@@ -205,7 +205,7 @@ Cada workspace tem um ambiente **Base** e quantos sub-ambientes quiser (Desenvol
 
 Clique em qualquer badge para ver de onde vem o valor, mudar, mover para outro nível ou marcar como secreto. Badge laranja indica variável que não existe no ambiente ativo; clicar nela já cria.
 
-As variáveis viram badge em todo lugar: URL, params, headers, auth, campos de formulário e também nos editores de body e de ambientes. Digitar `{{` abre a lista de variáveis do ambiente ativo, com valor (secretos mascarados) e origem; `Ctrl+Espaço` mostra variáveis e tags. `Alt+Shift+U` troca o nome pelo valor nos badges.
+As variáveis viram badge em todo lugar: URL, params, headers, auth, campos de formulário e também nos editores de body e de ambientes. Digitar `{{` abre a lista de variáveis do ambiente ativo, com valor (secretos mascarados) e origem; `{%` abre as funções (tags); `Ctrl+Espaço` ou botão direito › *Inserir variável ou função…* mostra as duas, separadas em *Variáveis* e *Funções*. Variável não definida ganha `!` no badge. `Alt+Shift+U` troca o nome pelo valor nos badges.
 
 Arraste um chip do painel *Variáveis* e solte em qualquer ponto da URL, params, headers ou auth pra inserir `{{ nome }}` ali. Arraste um badge pra mudar de lugar dentro do campo, ou solte fora de qualquer campo pra remover. No popover do badge, o seletor de variável troca o badge por outra variável do contexto, com prévia do valor.
 
