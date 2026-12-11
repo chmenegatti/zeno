@@ -7,6 +7,10 @@ updates:
     commit-message:
       prefix: build
       include: scope
+    ignore:
+      # o shim de form-data (src/renderer/src/shims/form-data.ts) tem que dar os mesmos tipos do
+      # mime-db 1.52 que o mime-types 2.1 do httpsnippet traz; versão nova muda .mp4 e outros
+      - dependency-name: mime-db
     groups:
       dev-dependencies:
         dependency-type: development
