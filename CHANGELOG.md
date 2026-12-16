@@ -2,6 +2,13 @@
 
 Mudanças relevantes do Zeno, por versão. Gerado a partir dos commits ([Conventional Commits](https://www.conventionalcommits.org/pt-br/)) com `npm run release`.
 
+## [1.6.4](https://github.com/chmenegatti/zeno/compare/v1.6.3...v1.6.4) (2026-12-16)
+
+### Correções
+
+* **Linux**: com dois monitores, a janela maximizada ocupa a tela toda; antes parava no tamanho do monitor em que tinha aberto, que no Wayland costuma ser o primeiro ([#223](https://github.com/chmenegatti/zeno/pull/223))
+
+
 ## [1.6.3](https://github.com/chmenegatti/zeno/compare/v1.6.2...v1.6.3) (2026-12-11)
 
 ### Novidades
