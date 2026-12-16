@@ -61,6 +61,8 @@ func main() {
 		Height:           880,
 		MinWidth:         900,
 		MinHeight:        560,
+		MaxWidth:         maxSize(),
+		MaxHeight:        maxSize(),
 		AssetServer:      &assetserver.Options{Assets: assets, Handler: &app.bodies},
 		BackgroundColour: &options.RGBA{R: 0x00, G: 0x12, B: 0x1c, A: 255},
 		Menu:             appMenu(),
@@ -73,6 +75,16 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+}
+
+// maxSize: no Linux, sem máximo explícito o Wails usa como limite o tamanho do monitor em que a janela
+// estava ao abrir e não recalcula ao trocar de tela; com dois monitores, maximizar no maior parava no
+// tamanho do outro. Um máximo bem acima de qualquer tela deixa o gerenciador de janelas decidir.
+func maxSize() int {
+	if goruntime.GOOS == "linux" {
+		return 16384
+	}
+	return 0
 }
 
 // gpuPolicy: no Linux, renderização em software por padrão. Medido (#79): ~30 MB a menos parado e filtro,
